@@ -1,0 +1,80 @@
+using System.Diagnostics;
+using System.Security.Principal;
+using System.Text;
+using System.Text.Json;
+using Microsoft.AspNetCore.Server.IISIntegration;
+
+var builder = WebApplication.CreateBuilder(args);
+builder.Services.AddAuthentication(IISDefaults.AuthenticationScheme);
+builder.Services.AddAuthorization(o => o.FallbackPolicy = o.DefaultPolicy);
+builder.Services.Configure<IISServerOptions>(o => o.MaxRequestBodySize = 256000);
+var config = builder.Configuration;
+var origin = config["MI_ORIGIN"] ?? "";
+if (!Uri.TryCreate(origin, UriKind.Absolute, out var url) || url.Scheme != "https"
+    || url.GetLeftPart(UriPartial.Authority) != origin) throw new Exception("Set MI_ORIGIN");
+var node = config["MI_NODE"] ?? "";
+var root = config["MI_ROOT"] ?? "";
+if (!Path.IsPathFullyQualified(node) || !Path.IsPathFullyQualified(root)
+    || !File.Exists(node) || !File.Exists(Path.Combine(root,"worker.mjs"))) throw new Exception("Check MI_NODE and MI_ROOT");
+string[] names = ["Legal","Finance","Project","Procurement","IT","Management","Infrastructure","Maintenance","AI"];
+var groups = names.Where(k => !string.IsNullOrWhiteSpace(config["MI_SID_" + k]))
+    .ToDictionary(k => k, k => new SecurityIdentifier(config["MI_SID_" + k]!));
+if (groups.Count == 0 || groups.Values.Any(s => !s.IsAccountSid()) ||
+    groups.Values.Distinct().Count() != groups.Count) throw new Exception("Configure distinct AD group SIDs");
+var app = builder.Build();
+var slots = new SemaphoreSlim(2);
+app.Use(async (ctx,next) => {
+    if (!ctx.Request.IsHttps || ctx.Request.Host.Value != url.Authority) {
+        ctx.Response.StatusCode = 403;
+        return;
+    }
+    ctx.Response.Headers["Cache-Control"] = "no-store";
+    ctx.Response.Headers["Content-Security-Policy"] = "default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'";
+    ctx.Response.Headers["X-Content-Type-Options"] = "nosniff";
+    await next();
+});
+app.UseAuthentication();
+app.UseAuthorization();
+app.UseDefaultFiles();
+app.UseStaticFiles();
+app.MapPost("/api", async Task<IResult> (HttpContext ctx) => {
+    var req = ctx.Request;
+    if (req.Headers.Origin.ToString() != origin || !req.HasJsonContentType()
+        || ctx.User.Identity is not WindowsIdentity id || !id.IsAuthenticated || id.IsAnonymous)
+        return Results.StatusCode(403);
+    var principal = new WindowsPrincipal(id);
+    var roles = groups.Where(g => principal.IsInRole(g.Value)).Select(g=>g.Key).ToArray();
+    if (roles.Length == 0) return Results.StatusCode(403);
+    if (!slots.Wait(0)) return Results.StatusCode(429);
+    using var deadline = CancellationTokenSource.CreateLinkedTokenSource(ctx.RequestAborted);
+    deadline.CancelAfter(TimeSpan.FromSeconds(110));
+    var ct = deadline.Token;
+    using var worker = new Process { StartInfo = new ProcessStartInfo(node) {
+        WorkingDirectory = root, Arguments = "worker.mjs", UseShellExecute = false,
+        RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true,
+        StandardInputEncoding = new UTF8Encoding(false), StandardOutputEncoding = Encoding.UTF8,
+        CreateNoWindow = true
+    }};
+    bool started = false;
+    try {
+        using var doc = await JsonDocument.ParseAsync(req.Body, cancellationToken:ct);
+        started = worker.Start();
+        var output = worker.StandardOutput.ReadToEndAsync(ct);
+        var errors = worker.StandardError.ReadToEndAsync(ct);
+        var payload = JsonSerializer.Serialize(new { roles, request = doc.RootElement });
+        await worker.StandardInput.WriteAsync(payload.AsMemory(),ct);
+        worker.StandardInput.Close();
+        await worker.WaitForExitAsync(ct);
+        await errors;
+        if (worker.ExitCode != 0) return Results.StatusCode(503);
+        using var result = JsonDocument.Parse(await output);
+        var status = result.RootElement.GetProperty("status").GetInt32();
+        return Results.Json(result.RootElement.Clone(), statusCode:status);
+    } catch (JsonException) { return Results.BadRequest(); }
+      catch (Exception) { return Results.StatusCode(503); }
+    finally {
+        slots.Release();
+        if (started && !worker.HasExited) worker.Kill(true);
+    }
+});
+app.Run();

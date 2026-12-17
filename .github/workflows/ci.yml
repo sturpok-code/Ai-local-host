@@ -1,0 +1,22 @@
+name: Local pilot
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+      - run: npm ci --ignore-scripts
+      - run: npm test
+      - run: node --check gateway/wwwroot/app.js
+      - run: dotnet publish gateway/Gateway.csproj -c Release
+      - run: npm audit

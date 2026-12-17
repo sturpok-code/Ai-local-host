@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width, initial-scale=1"
+  />
+  <title>MI Local Host</title
+  ><link rel="stylesheet" href="style.css" />
+  <main>
+    <header><b>MI / LOCAL HOST</b><button id="lang">Latviski</button></header>
+    <h1 id="heading">Review workspace</h1>
+    <p id="note">
+      Fictional data only. Check every finding against the original.
+    </p>
+    <article>
+      <label id="pick" for="task">Workflow</label>
+      <select id="task" disabled></select>
+      <p id="hint"></p>
+      <textarea
+        id="source"
+        disabled
+        spellcheck="false"
+        autocomplete="off"
+        maxlength="40000"
+        aria-label="Input / Ievade"
+      ></textarea>
+      <footer>
+        <button id="run" disabled>Review</button
+        ><button id="example" disabled>Example</button
+        ><button id="clear" disabled>Clear</button
+        ><button hidden id="csv">CSV</button>
+      </footer>
+    </article>
+    <p role="status" id="status"></p>
+    <div id="results"></div>
+  </main>
+  <script type="module" src="app.js"></script>
+</html>

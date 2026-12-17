@@ -1,0 +1,17 @@
+{
+  "name": "mi-local-host",
+  "version": "0.1.0",
+  "dependencies": {
+    "diff": "9.0.0"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test *.test.mjs",
+    "demo": "node demo.mjs",
+    "evaluate": "node evaluate.mjs"
+  }
+}
