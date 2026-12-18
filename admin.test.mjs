@@ -140,3 +140,28 @@ test("Cloud reports accept only known task IDs, mode and timestamp", async () =>
     /it\.|maint.cost|legal\./,
   );
 });
+
+test("Dashboard reports per-team availability and separates reviews from estimates", async () => {
+  const request = { action: "admin" };
+  const input = {
+    request, mapped, roles: ["Admin"],
+    counts: { "maint.parts": 20, "maint.energy": 6, "maint.schedule": 8, "finance.vat": 14 },
+    estimates: { "maint.parts": { minutes: 24, reports: 8 } },
+  };
+  const { tasks } = await handle(input, {});
+  const split = {};
+  for (const { role, ai, state } of tasks) {
+    assert.equal(state, ai ? "aiOff" : "ready");
+    (split[role] ??= [0, 0])[Number(ai)]++;
+  }
+  assert.deepEqual(split, {
+    Infrastructure: [10, 3], Maintenance: [7, 0], Legal: [2, 2], Finance: [2, 2],
+    Procurement: [2, 1], Project: [1, 2], IT: [1, 2], Management: [1, 1],
+  });
+  assert.equal(tasks.reduce((sum, task) => sum + task.count, 0), 48);
+  const parts = tasks.find((task) => task.id === "maint.parts");
+  assert.equal(parts.count, 20);
+  assert.deepEqual(parts.estimate, { minutes: 24, reports: 8 });
+  assert.ok(tasks.every((task) => task === parts || task.estimate === undefined));
+  assert.deepEqual(await handle({ ...input, roles: ["Maintenance", "MaintenanceManager"] }, {}), { status: 403 });
+});

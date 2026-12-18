@@ -1,7 +1,9 @@
 name: Directory and Windows access
 on:
   push:
-    branches: [feature/pilot-suite]
+    branches: [main]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
