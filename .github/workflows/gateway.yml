@@ -19,7 +19,7 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: |
           sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends samba samba-ad-dc samba-dsdb-modules samba-vfs-modules
+          sudo apt-get install -y --no-install-recommends samba samba-ad-dc samba-ad-provision samba-dsdb-modules samba-vfs-modules
           node lab/profiles.mjs > profiles.json
           sudo --preserve-env=RUNNER_ENVIRONMENT /usr/bin/python3 lab/directory.py
           MI_LAB_DIRECTORY=tokens.json node --test matrix.test.mjs
