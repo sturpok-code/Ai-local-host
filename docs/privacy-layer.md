@@ -18,3 +18,6 @@ Authentication and department entitlement → input validation → pattern-based
 - [ ] Obtain controller approval before real personal data use.
 
 GDPR Articles 5, 6, 9, 12–22, 25, 28, 30, 32–35 and 44–49 are relevant depending on processing. This document is engineering guidance, not certification. Official text: https://eur-lex.europa.eu/eli/reg/2016/679/oj
+
+## Offline retention maintenance
+Stop gateway and publishing processes, verify legal holds and restrict directory access. Run `node privacy-retention.mjs ABSOLUTE_DIR` to preview expired task packs; repeat with `--apply` only after approval. Schedule an approved maintenance window. This does not erase source files, backups or snapshots. Automatic scheduling remains a deployment responsibility.
