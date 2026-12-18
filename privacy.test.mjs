@@ -8,3 +8,11 @@ test("privacy patterns preserve line mapping", () => {
 test("ordinary text remains unchanged", () => {
   assert.equal(redactContacts("Review section 12\nTotal 150 EUR"), "Review section 12\nTotal 150 EUR");
 });
+
+import { classifyPrivacy, privacyAllowed } from "./privacy-policy.mjs";
+test("restricted labelled synthetic fields are denied", () => {
+ assert.equal(privacyAllowed("Medical diagnosis: fictional"), false);
+ assert.equal(privacyAllowed("Pacienta diagnoze: fictional"), false);
+ assert.equal(privacyAllowed("Review medical diagnosis policy"), true);
+ assert.deepEqual(classifyPrivacy("demo@example.invalid").indicators, ["email"]);
+});
