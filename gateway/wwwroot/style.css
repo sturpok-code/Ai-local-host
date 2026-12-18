@@ -94,3 +94,63 @@ a {
 #pick {
   display: block;
 }
+input,
+summary {
+  font: inherit;
+  padding: 9px;
+  border-radius: 8px;
+  border: 1px solid #a7bcc3;
+  max-width: 100%;
+}
+summary {
+  cursor: pointer;
+  color: #08645c;
+}
+#fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
+  gap: 10px;
+  margin: 12px 0;
+}
+#fields input {
+  width: 100%;
+  display: block;
+  font-weight: 400;
+}
+#drop {
+  display: block;
+  border: 2px dashed #91b3c0;
+  padding: 16px;
+  margin: 14px 0;
+}
+#drop input {
+  display: block;
+  margin-top: 8px;
+}
+#shortcuts {
+  margin: 12px 0;
+}
+#shortcuts button {
+  font-size: 14px;
+  background: #edf7f6;
+}
+#notice {
+  color: #08645c;
+}
+#ticket {
+  width: 22em;
+  font: 14px monospace;
+}
+@media print {
+  header,
+  #review,
+  #output {
+    display: none;
+  }
+  body {
+    background: white;
+  }
+  section {
+    break-inside: avoid;
+  }
+}

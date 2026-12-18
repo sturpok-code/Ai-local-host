@@ -7,6 +7,8 @@ Independent on-premises pilot derived from [MI Tools](https://github.com/sturpok
 | Local Basic | 26 calculators, comparisons and structured checks | Matching Windows department group |
 | Local AI | 13 additional evidence classification tasks | Department group plus AI group and explicit server configuration |
 
+See [Pilot operations and access tests](PILOT.md) for entry, manager and monitor roles, file import and export, review codes, usage estimates and rollout controls.
+
 ## Proposed architecture
 
 ![MI Local Host review flow through IIS, Windows group checks and the Node.js worker to structured calculations or optional local AI, then back to the reviewer](docs/architecture.svg)
@@ -27,7 +29,7 @@ npm test
 npm run demo
 ```
 
-Install packages and prepare deployment artefacts in an approved build environment before moving to an isolated network. The only npm runtime package is diff. The web interface accepts pasted text in English or Latvian and shows source rows and computed fields. Technical field names remain in English. VAT, budget, KPI and quote results support numeric CSV export. There is no mail sync, background scheduling, stored review history or automatic action.
+Install packages and prepare deployment artefacts in an approved build environment before moving to an isolated network. The worker uses diff. The published browser module uses fflate. The web interface accepts pasted text in English or Latvian and shows source rows and computed fields. Technical field names remain in English. VAT, budget, KPI and quote results support numeric CSV export. There is no mail sync, background scheduling, stored review history or automatic action.
 
 ## Windows pilot
 
@@ -44,7 +46,7 @@ MI_SID_Procurement=S-1-5-21-111111111-222222222-333333333-1102
 MI_AI_ENABLED=false
 ```
 
-4. Supported SID suffixes are Legal, Finance, Project, Procurement, IT, Management, Infrastructure, Maintenance, AI and Admin. Use a distinct group per role. Missing mappings grant nothing. The gateway reads the authenticated Windows token on each request. Group changes may require fresh Windows sign-in. Restrict local logon and protect the worker directory. Only IIS is an authentication boundary. Never expose the stdin worker as a network service.
+4. Base SID suffixes are Legal, Finance, Project, Procurement, IT, Management, Infrastructure, Maintenance, AI and Admin. Use a distinct group per role. Missing mappings grant nothing. The gateway reads the authenticated Windows token on each request. Group changes may require fresh Windows sign-in. Restrict local logon and protect the worker directory. Only IIS is an authentication boundary. Never expose the stdin worker as a network service.
 5. Apply IIS rate limits, disable request body logging and restrict network access. The gateway allows two concurrent worker processes per instance, a 256000-byte request and a 110-second deadline. Check that unauthenticated users, wrong groups and forged request roles cannot obtain results. Verify one permitted calculator, a denied calculator and group removal with a fresh token before broadening the trial.
 
 ## Workflow administration

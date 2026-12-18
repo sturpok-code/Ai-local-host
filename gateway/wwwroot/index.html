@@ -18,10 +18,25 @@
       Fictional data only. Check every finding against the original.
     </p>
     <article hidden id="review">
+      <p id="units"></p>
+      <footer id="shortcuts"></footer>
       <input id="filter" type="search" disabled /> <span id="matches"></span>
       <label id="pick" for="task">Workflow</label>
       <select id="task" disabled></select>
+      <footer>
+        <button id="pin"></button
+        ><a id="teams" target="_blank" rel="noopener noreferrer"></a>
+      </footer>
       <p id="hint"></p>
+      <details id="guided">
+        <summary id="guide"></summary>
+        <div id="fields"></div>
+        <button id="append"></button>
+        <label id="drop"
+          ><span id="sheet"></span
+          ><input id="upload" type="file" accept=".xlsx,.csv"
+        /></label>
+      </details>
       <textarea
         id="source"
         disabled
@@ -38,6 +53,34 @@
       </footer>
     </article>
     <p role="status" id="status"></p>
+    <article id="output" hidden>
+      <footer>
+        <button id="docx">Word</button><button id="xlsx">Excel</button
+        ><button id="print">PDF</button>
+      </footer>
+      <div id="signoff">
+        <p id="explain"></p>
+        <footer>
+          <button id="submit"></button
+          ><input
+            id="ticket"
+            maxlength="32"
+            aria-label="Approval code / Apstiprinājuma kods"
+          /><button id="approve"></button>
+        </footer>
+      </div>
+      <p id="notice" role="status"></p>
+      <footer>
+        <label id="timing" for="minutes"></label
+        ><input
+          id="minutes"
+          type="number"
+          step="1"
+          min="-480"
+          max="480"
+        /><button id="record"></button>
+      </footer>
+    </article>
     <div id="results"></div>
   </main>
   <script type="module" src="app.js"></script>
