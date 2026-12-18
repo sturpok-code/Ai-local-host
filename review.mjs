@@ -86,8 +86,12 @@ export async function reviewEvidence(
     coverage: { ranges, lines: lines.length, capped, models: [...models] },
   };
 }
+// Pattern-based minimisation, not anonymisation or comprehensive DLP.
 export function redactContacts(s) {
   return s
     .replace(/[\w.+-]{1,128}@[\w.-]{1,255}\.[a-z]{2,}/gi, "[email]")
-    .replace(/\+371[ -]?(?:\d[ -]?){7}\d/g, "[phone]");
+    .replace(/\bLV\d{2}[A-Z]{4}(?:[ -]?\d){13}\b/gi, "[iban]")
+    .replace(/\b\d{6}-\d{5}\b/g, "[personal-id]")
+    .replace(/\+371[ -]?(?:\d[ -]?){7}\d/g, "[phone]")
+    .replace(/\b(?:2\d{7})\b/g, "[phone]");
 }
