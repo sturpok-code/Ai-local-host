@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>MI • Workflow administration</title>
+    <link rel="stylesheet" href="admin.css" />
+  </head>
+  <body>
+    <header>
+      <div class="top">
+        <b class="brand"
+          ><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true">
+            <path
+              fill="#58dfbf"
+              d="M1 26V4h6l8 11 8-11h6v22h-6V14l-8 11-8-11v12z"
+            /></svg
+          >MI <span id="brand"></span
+        ></b>
+        <span class="spacer"></span
+        ><a id="workspace" href="/">Review workspace</a
+        ><button id="lang">LV</button>
+      </div>
+    </header>
+    <p id="message" role="status">Loading…</p>
+    <main hidden id="console">
+      <aside>
+        <h3 id="departments"></h3>
+        <nav id="nav"></nav>
+        <div class="info" id="privacy"></div>
+      </aside>
+      <div class="content">
+        <div class="row">
+          <div>
+            <h1 id="title"></h1>
+            <div id="updated" class="muted"></div>
+          </div>
+          <div class="actions">
+            <button id="refresh"></button
+            ><button id="stage" class="primary"></button>
+          </div>
+        </div>
+        <div class="cards" id="cards"></div>
+        <div class="cloud row">
+          <div>
+            <b id="cloudTitle"></b>
+            <div class="muted" id="cloudNote"></div>
+          </div>
+          <div class="actions">
+            <button hidden id="disconnect"></button
+            ><button id="import"></button>
+          </div>
+          <input hidden type="file" id="file" accept=".json,application/json" />
+        </div>
+        <div class="panel">
+          <div class="filters">
+            <input type="search" id="query" /><select id="type"></select
+            ><select id="state"></select
+            ><span id="total" class="muted"></span>
+          </div>
+          <div class="scroll">
+            <table>
+              <thead id="head"></thead>
+              <tbody id="body"></tbody>
+            </table>
+          </div>
+          <p class="muted" id="foot"></p>
+        </div>
+      </div>
+    </main>
+    <dialog id="dialog">
+      <form method="dialog">
+        <button class="close" aria-label="Close">×</button>
+      </form>
+      <h2 id="planTitle"></h2>
+      <p id="planHelp"></p>
+      <select id="target"></select>
+      <div id="checklist"></div>
+      <p id="change" role="status"></p>
+      <textarea id="code" readonly rows="4" hidden></textarea>
+      <button id="copy" class="primary"></button>
+    </dialog>
+    <script type="module" src="admin.js"></script>
+  </body>
+</html>

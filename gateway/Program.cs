@@ -16,12 +16,15 @@ var node = config["MI_NODE"] ?? "";
 var root = config["MI_ROOT"] ?? "";
 if (!Path.IsPathFullyQualified(node) || !Path.IsPathFullyQualified(root)
     || !File.Exists(node) || !File.Exists(Path.Combine(root,"worker.mjs"))) throw new Exception("Check MI_NODE and MI_ROOT");
-string[] names = ["Legal","Finance","Project","Procurement","IT","Management","Infrastructure","Maintenance","AI"];
+string[] names = ["Legal","Finance","Project","Procurement","IT","Management","Infrastructure","Maintenance","AI","Admin"];
 var groups = names.Where(k => !string.IsNullOrWhiteSpace(config["MI_SID_" + k]))
     .ToDictionary(k => k, k => new SecurityIdentifier(config["MI_SID_" + k]!));
 if (groups.Count == 0 || groups.Values.Any(s => !s.IsAccountSid()) ||
     groups.Values.Distinct().Count() != groups.Count) throw new Exception("Configure distinct AD group SIDs");
 var app = builder.Build();
+// Process-local successful review totals. Never store identity, evidence or input.
+var counts = new System.Collections.Concurrent.ConcurrentDictionary<string,long>();
+var since = DateTimeOffset.UtcNow;
 var slots = new SemaphoreSlim(2);
 app.Use(async (ctx,next) => {
     if (!ctx.Request.IsHttps || ctx.Request.Host.Value != url.Authority) {
@@ -58,10 +61,17 @@ app.MapPost("/api", async Task<IResult> (HttpContext ctx) => {
     bool started = false;
     try {
         using var doc = await JsonDocument.ParseAsync(req.Body, cancellationToken:ct);
+        var input = doc.RootElement;
+        if (input.ValueKind != JsonValueKind.Object || !input.TryGetProperty("action", out var action)
+            || action.ValueKind != JsonValueKind.String) return Results.BadRequest();
+        var admin = action.GetString() == "admin";
+        if (admin && !roles.Contains("Admin")) return Results.StatusCode(403);
         started = worker.Start();
         var output = worker.StandardOutput.ReadToEndAsync(ct);
         var errors = worker.StandardError.ReadToEndAsync(ct);
-        var payload = JsonSerializer.Serialize(new { roles, request = doc.RootElement });
+        var payload = admin
+            ? JsonSerializer.Serialize(new { roles, request = new { action = "admin" }, mapped = groups.Keys.ToArray(), counts, since })
+            : JsonSerializer.Serialize(new { roles, request = input });
         await worker.StandardInput.WriteAsync(payload.AsMemory(),ct);
         worker.StandardInput.Close();
         await worker.WaitForExitAsync(ct);
@@ -69,6 +79,9 @@ app.MapPost("/api", async Task<IResult> (HttpContext ctx) => {
         if (worker.ExitCode != 0) return Results.StatusCode(503);
         using var result = JsonDocument.Parse(await output);
         var status = result.RootElement.GetProperty("status").GetInt32();
+        if (status == 200 && action.GetString() == "review" && input.TryGetProperty("task", out var task)
+            && task.ValueKind == JsonValueKind.String && result.RootElement.TryGetProperty("items", out _))
+            counts.AddOrUpdate(task.GetString()!, 1, (_, n) => n + 1);
         return Results.Json(result.RootElement.Clone(), statusCode:status);
     } catch (JsonException) { return Results.BadRequest(); }
       catch (Exception) { return Results.StatusCode(503); }

@@ -1,3 +1,4 @@
+import { configuration, overview, validTag } from "./configuration.mjs";
 import { catalog } from "./catalog.mjs";
 import { formats } from "./reports.js";
 import { calculate } from "./calculations.mjs";
@@ -32,11 +33,7 @@ function outputFormat(labels) {
   };
 }
 export async function chat(model, system, content, format = "json") {
-  if (
-    !/^[a-z0-9][a-z0-9._-]{0,62}(:[a-z0-9._-]+)?$/i.test(model) ||
-    /cloud/i.test(model)
-  )
-    throw Error();
+  if (!validTag(model)) throw Error();
   const reply = await fetch("http://127.0.0.1:11434/api/chat", {
     method: "POST",
     redirect: "error",
@@ -65,24 +62,29 @@ export async function chat(model, system, content, format = "json") {
   return JSON.parse(result.message.content);
 }
 export async function handle(
-  { roles, request },
+  { roles, request, mapped, counts, since },
   env = process.env,
   call = chat,
 ) {
   if (!Array.isArray(roles) || !request || typeof request !== "object")
     return fail(400);
-  const ai =
-    roles.includes("AI") &&
-    env.MI_AI_ENABLED === "true" &&
-    !!env.MI_MODEL &&
-    !!env.MI_GUARD;
+  const admin = roles.includes("Admin");
+  const config = configuration(env);
+  if (request.action === "admin") {
+    if (!admin || !Array.isArray(mapped)) return fail(403);
+    return overview(config, mapped, counts, since);
+  }
+  const ai = roles.includes("AI") && config.ai === "configured";
   const allowed = catalog.filter(
-    ([, role, , , labels]) => roles.includes(role) && (!labels || ai),
+    ([id, role, , , labels]) =>
+      config.selected.has(id) && roles.includes(role) && (!labels || ai),
   );
-  if (!allowed.length) return fail(403);
+  if (!allowed.length && !(admin && request.action === "list"))
+    return fail(403);
   if (request.action === "list")
     return {
       status: 200,
+      admin,
       tasks: allowed.map(([id, role, en, lv, labels, sample]) => ({
         id,
         role,
