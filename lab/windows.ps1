@@ -41,11 +41,11 @@ try {
     if ($server.HasExited) { throw 'IIS Express startup failed' }
     try { $anon = Invoke-WebRequest @web -Uri "$env:MI_ORIGIN/"; break } catch { if ($i -eq 6) {throw}; Write-Host $_.Exception.Message; Start-Sleep 1 }
   }
-  if ($anon.StatusCode -ne 401) { Write-Host ($anon.Content -replace "<[^>]*>"," " -replace "\s+"," " | Out-String).Substring(0,[Math]::Min(800,($anon.Content -replace "<[^>]*>"," " -replace "\s+"," ").Length)); throw "Anonymous expected 401 got $($anon.StatusCode)" }
+  if ($anon.StatusCode -ne 401) { throw "Anonymous expected 401 got $($anon.StatusCode)" }
   Write-Host 'PASS anonymous 401'
   $web.UseDefaultCredentials = $true
-  $home = Invoke-WebRequest @web -Uri "$env:MI_ORIGIN/"
-  if ($home.StatusCode -ne 200 -or $home.Content -notmatch 'MI Local Host') { throw "Home HTTP $($home.StatusCode)" }
+  $landingPage = Invoke-WebRequest @web -Uri "$env:MI_ORIGIN/"
+  if ($landingPage.StatusCode -ne 200 -or $landingPage.Content -notmatch 'MI Local Host') { throw "Home HTTP $($landingPage.StatusCode)" }
   Write-Host 'PASS Windows Authentication 200'
   function Test-Review ($name,$payload,$expected,$origin=$env:MI_ORIGIN) {
     $reply = Invoke-WebRequest @web -Uri "$env:MI_ORIGIN/api" -Method Post -ContentType 'application/json; charset=utf-8' -Headers @{Origin=$origin} -Body ($payload | ConvertTo-Json -Compress)
