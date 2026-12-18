@@ -18,6 +18,7 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: npm test
       - run: ./ops/Test-Plan.ps1
+      - run: ./ops/Test-M365.ps1
       - run: node --check gateway/wwwroot/app.js
       - run: dotnet publish gateway/Gateway.csproj -c Release
       - run: npm audit

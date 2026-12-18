@@ -11,6 +11,12 @@ $env:MI_AI_ENABLED = 'false'
 $env:MI_ORIGIN = 'https://127.0.0.1:48478'
 $env:MI_APPROVED_MODELS='local,guard,bad:cloud'
 $env:MI_RELEASE='abc1234'
+$env:MI_LIBRARY = (New-Item -ItemType Directory -Path (Join-Path $env:RUNNER_TEMP 'library')).FullName
+$env:MI_METRICS_DIR = (New-Item -ItemType Directory -Path (Join-Path $env:RUNNER_TEMP 'metrics')).FullName
+$sample = Join-Path $env:RUNNER_TEMP 'fiction.txt'
+Set-Content -Path $sample -Value 'Fictional belt schedule' -Encoding utf8
+node knowledge.mjs $env:MI_LIBRARY Maintenance maint.schedule $sample
+if ($LASTEXITCODE) {throw 'Publish failed'}
 $matrix = node lab/profiles.mjs | ConvertFrom-Json
 $accounts = @{}
 foreach ($group in ($matrix.people.groups | Sort-Object -Unique)) {
@@ -55,13 +61,16 @@ try {
     $reply = Invoke-WebRequest @web -Uri "$env:MI_ORIGIN/api" -Method Post -ContentType 'application/json; charset=utf-8' -Headers @{Origin=$origin} -Body ($payload | ConvertTo-Json -Compress)
     if ($reply.StatusCode -ne $expected) { throw "$($web.Credential.UserName) $($payload.action) $($payload.task) expected $expected got $($reply.StatusCode)" }
     if ($expected -eq 200) { return ($reply.Content | ConvertFrom-Json) }
-    if ($reply.Content -match '"(items|tasks|source|counts|code)"') { throw 'Data on denial' }
+    if ($reply.Content -match '"(hits|excerpt|items|tasks|source|counts|code)"') { throw 'Data on denial' }
   }
   $allow=0
   $deny=0
   foreach ($person in $matrix.people) {
     $web.Credential = $accounts[$person.name]
     $admin = $person.groups -contains 'Admin'
+    $reader = $person.groups -contains 'Maintenance'
+    $result = Test-Request @{action='search';task='maint.schedule';query='belt';roles=@('Maintenance')} $(if ($reader) {200} else {403})
+    if ($reader -and ($result.hits.Count -ne 1 -or $result.hits[0].line -ne 1)) {throw 'Citation mismatch'}
     $health = Invoke-WebRequest @web -Uri "$env:MI_ORIGIN/mi-health"
     if ($person.name -eq 'miMonitor') {
       if ($health.StatusCode -ne 200 -or ($health.Content | ConvertFrom-Json).version -ne 'abc1234') {throw 'Monitor denied'}
@@ -131,6 +140,17 @@ try {
   $web.Credential=$accounts['miAdmin']
   $stats=Test-Request @{action='admin'} 200
   if (($stats.tasks | Where-Object id -eq 'maint.cost').estimate.minutes -ne -3) {throw 'Bad totals'}
+  $saved = Get-Content (Join-Path $env:MI_METRICS_DIR 'usage.json') -Raw
+  if (!$stats.persistent -or $saved -match 'Iekārta|fiction|feedback|mi7user|S-1-5|source|excerpt') {throw 'Invalid aggregate'}
+  Stop-Process -Id $server.Id
+  $server.WaitForExit()
+  $server = Start-Process "$root\iisexpress.exe" -ArgumentList "/config:$hostConfig","/site:LocalLab","/systray:false" -RedirectStandardOutput "$log.restart" -PassThru
+  for ($i=0; $i -lt 12; $i++) {
+    try { $restored=Test-Request @{action='admin'} 200; break }
+    catch {if ($i -eq 11) {throw}; Start-Sleep 1}
+  }
+  if ($restored.since -ne $stats.since -or ($restored.tasks | Where-Object id -eq 'maint.cost').estimate.minutes -ne -3) {throw 'Restore failed'}
+  Write-Host 'PASS scoped document search and durable totals after IIS restart'
   Write-Host 'PASS feedback ownership, replay and aggregate'
   Write-Host 'PASS origin, format and content'
 } finally {

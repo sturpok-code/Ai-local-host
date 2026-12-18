@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="920" viewBox="0 0 1200 920" role="img" aria-labelledby="title desc">
+<title id="title">MI Local Host v0.3 architecture</title>
+<desc id="desc">The user optionally retrieves one Microsoft 365 item on a workstation and previews its text. IIS checks Windows group membership. The worker authorizes a workflow before opening a scoped collection or running local checks. An optional local guard screens model inputs. Only the admin view can read aggregate reports.</desc>
+<defs>
+ <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path fill="#04796e" d="M0 0L8 4L0 8Z"/></marker>
+ <style>
+ text{font-family:Arial,sans-serif;fill:#12354a;font-size:17px}
+ .title{font-size:32px;font-weight:bold;fill:white}
+ .group{fill:#076f66;font-size:16px;letter-spacing:1.6px;font-weight:bold}
+ .h{font-weight:bold;font-size:21px}
+ .node{fill:white;stroke:#abced0;stroke-width:1.5;rx:12}
+ .flow{fill:none;stroke:#04796e;stroke-width:2.5;marker-end:url(#arrow)}
+ </style>
+</defs>
+<rect width="1200" height="920" fill="#f3f7f9"/>
+<rect width="1200" height="88" fill="#102f40"/>
+<text x="40" y="56" class="title">MI Local Host   /   v0.3 architecture</text>
+<text x="1160" y="52" text-anchor="end" style="fill:#65e4c9;font-weight:bold">FICTIONAL PILOT</text>
+<text class="group" x="40" y="125">01   EMPLOYEE WORKSTATION</text>
+<rect class="node" x="40" y="146" width="310" height="106"/>
+<text class="h" x="60" y="180">Microsoft 365</text>
+<text x="60" y="209">SharePoint file, Teams chat</text><text x="60" y="232">or Outlook message</text>
+<rect class="node" x="420" y="146" width="360" height="106"/>
+<text class="h" x="440" y="180">Optional Graph helper</text>
+<text x="440" y="209">Delegated sign-in for one item</text><text x="440" y="232">Local file saved on workstation</text>
+<rect class="node" x="850" y="146" width="310" height="106"/>
+<text class="h" x="870" y="180">Browser preview</text>
+<text x="870" y="209">User checks the extracted text</text><text x="870" y="232">before submitting for review</text>
+<path class="flow" d="M350 199H418"/><path class="flow" d="M780 199H848"/>
+<text class="group" x="40" y="304">02   WINDOWS SERVER</text>
+<path class="flow" d="M1005 252V291H600V337"/>
+<text x="635" y="282">HTTPS · No Graph token</text>
+<rect class="node" x="420" y="340" width="360" height="120"/>
+<text class="h" x="440" y="375">IIS gateway</text>
+<text x="440" y="405">Windows identity and group SIDs</text><text x="440" y="430">Origin, size and concurrency limits</text>
+<rect class="node" x="850" y="340" width="310" height="120"/>
+<text class="h" x="870" y="375">Admin dashboard</text>
+<text x="870" y="405">Counts and voluntary estimates</text><text x="870" y="430">Optional private snapshot</text>
+<path class="flow" d="M780 400H848"/>
+<rect class="node" x="40" y="340" width="310" height="120"/>
+<text class="h" x="60" y="375">Offline publisher</text>
+<text x="60" y="405">Approved text and Markdown</text><text x="60" y="430">One department and workflow</text>
+<path class="flow" d="M195 460V518"/><path class="flow" d="M600 460V518"/>
+<rect class="node" x="40" y="520" width="310" height="130"/>
+<text class="h" x="60" y="556">Private library</text>
+<text x="60" y="584">Read-only collections</text><text x="60" y="607">30-day expiry and SHA-256</text><text x="60" y="630">Full department required</text>
+<rect class="node" x="420" y="520" width="360" height="130"/>
+<text class="h" x="440" y="556">Node.js worker</text>
+<text x="440" y="584">Workflow and role checks</text><text x="440" y="607">Calculations and keyword search</text><text x="440" y="630">Source and result validation</text>
+<path class="flow" d="M420 583H352"/><path class="flow" d="M780 583H848"/>
+<rect class="node" x="850" y="520" width="310" height="130"/>
+<text class="h" x="870" y="556">Optional local AI</text>
+<text x="870" y="584">AI group and enabled task</text><text x="870" y="607">Guard before classification</text><text x="870" y="630">or passage selection</text>
+<path class="flow" d="M600 650V710"/>
+<rect x="260" y="712" width="680" height="102" rx="14" fill="#d5f4ed"/>
+<text class="h" x="600" y="750" text-anchor="middle">Employee review through the gateway</text>
+<text x="600" y="782" text-anchor="middle">Check cited excerpts and results. A second reviewer can confirm calculations.</text>
+<text x="600" y="868" text-anchor="middle">Microsoft 365 imports stay separate from the shared library. Publishing requires an explicit operator decision.</text>
+</svg>

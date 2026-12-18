@@ -1,4 +1,4 @@
-import { readRows, report } from "./office.js";
+import { readRows, report, readDocument } from "./office.js";
 let recent = [],
   favourites = [],
   approved = false,
@@ -14,6 +14,8 @@ let selected;
 const task = () => tasks.find((x) => x.id === $("task").value);
 function reset() {
   $("results").replaceChildren();
+  $("hits").replaceChildren();
+  if (selected !== task()?.id) $("query").value = "";
   $("status").textContent = "";
   items = [];
   approved = false;
@@ -29,7 +31,7 @@ function lock(value) {
   ))
     el.disabled = busy;
   for (const id of [
-    "filter",
+    "documentFile", "find", "query", "filter",
     "task",
     "source",
     "run",
@@ -263,6 +265,17 @@ function labels() {
 }
 function workspace() {
   const x = task();
+  $("importBox").hidden = !x.ai;
+  $("importLabel").textContent = t(
+    "SharePoint, Teams or Outlook · Choose a local DOCX, VTT, TXT or MD file",
+    "SharePoint, Teams vai Outlook · Izvēlieties lokālu DOCX, VTT, TXT vai MD failu",
+  );
+  $("library").hidden = !x.searchable;
+  $("lookup").textContent = t("Search approved documents", "Meklēt apstiprinātajos dokumentos");
+  $("question").textContent = x.ai
+    ? t("Keywords · Local AI selects a passage", "Atslēgvārdi · Vietējais MI atlasa fragmentu")
+    : t("Keywords · Exact word matches", "Atslēgvārdi · Precīza vārdu sakritība");
+  $("find").textContent = t("Search", "Meklēt");
   $("units").textContent =
     t("My teams · ", "Manas nodaļas · ") +
     [...new Set(tasks.map((z) => z.role))].join(" · ");
@@ -448,3 +461,59 @@ for (const action of ["approve", "submit", "record"])
       lock(false);
     }
   };
+
+$("query").oninput = () => $("hits").replaceChildren();
+$("query").onkeydown = event => {
+  if (event.key === "Enter") $("find").click();
+};
+$("find").onclick = async () => {
+  if (busy || !task()?.searchable) return;
+  const query = $("query").value.replaceAll("\u00ad", "").trim();
+  const out = $("hits");
+  out.textContent = t("Searching…", "Meklē…");
+  lock(true);
+  try {
+    const response = await fetch("/api", {
+      method: "POST", redirect: "error", headers: {"Content-Type":"application/json"},
+      body: JSON.stringify({action:"search",task:task().id,query}),
+    });
+    if (!response.ok) throw response.status;
+    const {hits} = await response.json();
+    out.textContent = hits.length
+      ? t("Check each excerpt against the original.", "Salīdziniet fragmentus ar oriģinālu.")
+      : t("No matching passage. Try other keywords.", "Nav atbilstību. Izmēģiniet citus vārdus.");
+    for (const hit of hits) {
+      const row = document.createElement("section");
+      const cite = document.createElement("strong");
+      cite.textContent = hit.title + t(" · line ", " · rinda ") + hit.line + " · " + hit.hash.slice(0,12);
+      row.append(cite, document.createElement("br"), hit.excerpt);
+      out.append(row);
+    }
+  } catch (e) {
+    out.textContent = ({
+      400:t("Enter a keyword", "Ievadiet atslēgvārdu"),
+      403:t("Access denied", "Piekļuve liegta"),
+      422:t("Content blocked", "Saturs bloķēts"),
+      429:t("Busy. Try later.", "Aizņemts. Mēģiniet vēlāk."),
+    })[e] || t("Collection or service unavailable", "Kolekcija vai pakalpojums nav pieejams");
+  } finally { lock(false); }
+};
+
+$("documentFile").onchange = async event => {
+  const file = event.target.files[0];
+  event.target.value = "";
+  if (busy || !file || !task()?.ai) return;
+  lock(true);
+  try {
+    const text = await readDocument(file);
+    if ($("source").value && !confirm(t("Replace current text?", "Aizstāt pašreizējo tekstu?"))) return;
+    $("source").value = text;
+    $("source").oninput();
+    $("status").textContent = t(
+      "Preview only. Check for omissions, sensitive data and permissions before review. Word imports body text only.",
+      "Priekšskatījums. Pārbaudiet izlaisto tekstu, sensitīvos datus un atļaujas. Word importē tikai pamattekstu.",
+    );
+  } catch {
+    $("status").textContent = t("Cannot import this file. Check its format and size.", "Failu nevar importēt. Pārbaudiet formātu un izmēru.");
+  } finally { lock(false); }
+};

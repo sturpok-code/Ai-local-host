@@ -1,6 +1,6 @@
 # MI Local Host
 
-Independent on-premises pilot derived from [MI Tools](https://github.com/sturpok-code/mi-tools). Use fictional data only. No Azure service, Graph permission, cloud account or API key is required by the application. This project has its own Git history.
+Independent on-premises pilot derived from [MI Tools](https://github.com/sturpok-code/mi-tools). Use fictional data only. The core application runs without Azure, Graph or a cloud account. The optional workstation helper uses delegated Microsoft Graph access. This project has its own Git history.
 
 | Mode | Workflows | Access |
 | --- | --- | --- |
@@ -9,7 +9,17 @@ Independent on-premises pilot derived from [MI Tools](https://github.com/sturpok
 
 See [Pilot operations and access tests](PILOT.md) for entry, manager and monitor roles, file import and export, review codes, usage estimates and rollout controls.
 
-## Proposed architecture
+## v0.3 pilot architecture
+
+[Setup, Microsoft 365 permissions and test guide](docs/pilot-v03.md)
+
+Search approved workflow documents in English or Latvian. Preview a selected SharePoint document, Teams transcript or Outlook text file before review. Optional delegated Graph reads run on the user’s workstation. The server can persist aggregate counters in a private local folder.
+
+![MI Local Host v0.3 showing workstation imports, Windows group checks, scoped document search, local AI and aggregate reporting](docs/architecture-v03.svg)
+
+[Open the v0.3 diagram](docs/architecture-v03.svg)
+
+### Original review architecture
 
 ![MI Local Host review flow through IIS, Windows group checks and the Node.js worker to structured calculations or optional local AI, then back to the reviewer](docs/architecture.svg)
 
@@ -53,13 +63,13 @@ MI_AI_ENABLED=false
 
 Set `MI_SID_Admin` to a separate Windows security group SID and recycle the gateway. Open **Administration** from the workspace or visit `/admin.html`. The static page contains no configuration. The server checks group membership before returning the overview. Admin membership alone grants no review permission. Leave this mapping unset to disable admin access.
 
-The overview shows the 39 workflows, required department, processing type, local configuration and successful local reviews since this gateway process started. Counts exclude failed requests and reset on process restart. They are separate for each gateway instance. There is no stored activity log. A configured task may still be unavailable to a user or have an unreachable model.
+The overview shows the 39 workflows, required department, processing type, local configuration and successful local reviews since the displayed start time. Counts exclude failed requests and reset on restart unless MI_METRICS_DIR is enabled. They are separate for each gateway instance. There is no stored activity log. A configured task may still be unavailable to a user or have an unreachable model.
 
 ### Reading the dashboard
 
 With all eight departments mapped, no workflow exclusions and AI off, 26 of 39 workflows are configured. The summary cards cover all departments even when the table is filtered. **Local reviews** counts successful review runs. Repeat runs count separately. The dashboard does not count distinct employees.
 
-**Minutes saved · estimates** shows the sum of voluntary estimates followed by the number of reports. Negative values mean the task took longer. A dash means no estimate was submitted. These totals reset with the review counts when the gateway process restarts.
+**Minutes saved · estimates** shows the sum of voluntary estimates followed by the number of reports. Negative values mean the task took longer. A dash means no estimate was submitted. These totals follow the same retention setting as review counts.
 
 For example, a fictional spare parts row with 20 reviews and **24 · 8** means 8 reviews (40%) have estimates averaging 3 minutes saved. The other 12 reviews have unknown savings. Compare timed manual and assisted reviews, including corrections and approval, before estimating an overall benefit.
 

@@ -245,7 +245,10 @@ function render() {
     ["off", t("Local unavailable", "Lokāli nepieejami")],
     ...(cloud ? [["different", t("Differences", "Atšķirības")]] : []),
   ]);
-  $("foot").textContent = t(
+  $("foot").textContent = data.persistent ? t(
+    "Aggregate reviews and estimates survive restarts. Configuration does not verify connectivity or individual access.",
+    "Pārbaužu un aplēšu kopsummas saglabājas pēc restartēšanas. Konfigurācija neapliecina savienojumu vai lietotāja piekļuvi.",
+  ) : t(
     "Configuration does not verify connectivity or individual access. Successful review counts reset when this gateway process restarts.",
     "Konfigurācija neapliecina savienojumu vai lietotāja piekļuvi. Sekmīgo pārbaužu skaits tiek atiestatīts, restartējot procesu.",
   );
