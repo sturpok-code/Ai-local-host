@@ -8,7 +8,30 @@ import { evidencePrompt } from "./prompts.mjs";
 import { candidates } from "./evidence.mjs";
 
 const fail = (status) => ({ status });
-export async function chat(model, system, content) {
+// Constrain classifier generation as well as validating the actual reply.
+function outputFormat(labels) {
+  return {
+    type: "object",
+    additionalProperties: false,
+    required: ["items"],
+    properties: {
+      items: {
+        type: "array",
+        maxItems: 25,
+        items: {
+          type: "object",
+          additionalProperties: false,
+          required: ["line", "label"],
+          properties: {
+            line: { type: "integer", minimum: 1 },
+            label: { type: "string", enum: labels },
+          },
+        },
+      },
+    },
+  };
+}
+export async function chat(model, system, content, format = "json") {
   if (
     !/^[a-z0-9][a-z0-9._-]{0,62}(:[a-z0-9._-]+)?$/i.test(model) ||
     /cloud/i.test(model)
@@ -22,7 +45,7 @@ export async function chat(model, system, content) {
     body: JSON.stringify({
       model,
       stream: false,
-      format: "json",
+      format,
       options: { temperature: 0, num_ctx: 16384, num_predict: 1500 },
       messages: [
         { role: "system", content: system },
@@ -113,6 +136,7 @@ export async function handle(
         env.MI_MODEL,
         evidencePrompt(id),
         JSON.stringify(payload),
+        outputFormat(allowedLabels),
       );
       if (!result || Object.keys(result).length !== 1) throw Error();
       const raw = extract(JSON.stringify(result.items), allowedLabels, lines);

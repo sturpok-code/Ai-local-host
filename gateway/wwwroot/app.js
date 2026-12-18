@@ -75,8 +75,8 @@ async function send(request) {
       );
       $("status").textContent +=
         t(
-          " Lines without keyword matches: ",
-          " Rindas bez atslēgvārdu sakritībām: ",
+          " Lines excluded by evidence rules: ",
+          " Pēc atlases noteikumiem izlaistās rindas: ",
         ) +
         data.coverage.skippedLines +
         t(" · Filtered suggestions: ", " · Atfiltrētie ieteikumi: ") +

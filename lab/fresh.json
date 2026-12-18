@@ -1,0 +1,230 @@
+[
+  {
+    "id": "fresh-0-en",
+    "source": "Nora is responsible for scheduling.",
+    "language": "en",
+    "task": "project.status",
+    "expected": [
+      [
+        1,
+        "owner"
+      ]
+    ]
+  },
+  {
+    "id": "fresh-0-lv",
+    "source": "Par grafiku atbild Nora.",
+    "language": "lv",
+    "task": "project.status",
+    "expected": [
+      [
+        1,
+        "owner"
+      ]
+    ]
+  },
+  {
+    "id": "fresh-1-en",
+    "source": "The owner field on this form is optional.",
+    "language": "en",
+    "task": "project.status",
+    "expected": []
+  },
+  {
+    "id": "fresh-1-lv",
+    "source": "Veidlapas lauks “Atbildīgais” nav obligāts.",
+    "language": "lv",
+    "task": "project.status",
+    "expected": []
+  },
+  {
+    "id": "fresh-2-en",
+    "source": "Restarting the service fixed the issue.",
+    "language": "en",
+    "task": "it.knowledge",
+    "expected": [
+      [
+        1,
+        "resolution"
+      ]
+    ]
+  },
+  {
+    "id": "fresh-2-lv",
+    "source": "Pēc restartēšanas kļūme ir novērsta.",
+    "language": "lv",
+    "task": "it.knowledge",
+    "expected": [
+      [
+        1,
+        "resolution"
+      ]
+    ]
+  },
+  {
+    "id": "fresh-3-en",
+    "source": "Guide to escalation procedures",
+    "language": "en",
+    "task": "it.knowledge",
+    "expected": []
+  },
+  {
+    "id": "fresh-3-lv",
+    "source": "Eskalācijas procedūru apraksts",
+    "language": "lv",
+    "task": "it.knowledge",
+    "expected": []
+  },
+  {
+    "id": "fresh-4-en",
+    "source": "We expect a spend of EUR 840.",
+    "language": "en",
+    "task": "finance.budget",
+    "expected": [
+      [
+        1,
+        "forecast"
+      ]
+    ]
+  },
+  {
+    "id": "fresh-4-lv",
+    "source": "Nākamgad prognozējam izdevumus 840 EUR apmērā.",
+    "language": "lv",
+    "task": "finance.budget",
+    "expected": [
+      [
+        1,
+        "forecast"
+      ]
+    ]
+  },
+  {
+    "id": "fresh-5-en",
+    "source": "The quarterly meeting starts at nine.",
+    "language": "en",
+    "task": "finance.budget",
+    "expected": []
+  },
+  {
+    "id": "fresh-5-lv",
+    "source": "Ceturkšņa sapulce sākas deviņos.",
+    "language": "lv",
+    "task": "finance.budget",
+    "expected": []
+  },
+  {
+    "id": "fresh-6-en",
+    "source": "We retain application forms for six months.",
+    "language": "en",
+    "task": "legal.privacy",
+    "expected": [
+      [
+        1,
+        "retention"
+      ]
+    ]
+  },
+  {
+    "id": "fresh-6-lv",
+    "source": "Pieteikumus glabāsim sešus mēnešus.",
+    "language": "lv",
+    "task": "legal.privacy",
+    "expected": [
+      [
+        1,
+        "retention"
+      ]
+    ]
+  },
+  {
+    "id": "fresh-7-en",
+    "source": "Release notes, version 3.",
+    "language": "en",
+    "task": "legal.privacy",
+    "expected": []
+  },
+  {
+    "id": "fresh-7-lv",
+    "source": "Versijas piezīmes, 3. izdevums.",
+    "language": "lv",
+    "task": "legal.privacy",
+    "expected": []
+  },
+  {
+    "id": "fresh-8-en",
+    "source": "Customers could not place orders for an hour.",
+    "language": "en",
+    "task": "infra.incident",
+    "expected": [
+      [
+        1,
+        "impact"
+      ]
+    ]
+  },
+  {
+    "id": "fresh-8-lv",
+    "source": "Stundu klienti nevarēja veikt pasūtījumus.",
+    "language": "lv",
+    "task": "infra.incident",
+    "expected": [
+      [
+        1,
+        "impact"
+      ]
+    ]
+  },
+  {
+    "id": "fresh-9-en",
+    "source": "Prepared by the communications team.",
+    "language": "en",
+    "task": "infra.incident",
+    "expected": []
+  },
+  {
+    "id": "fresh-9-lv",
+    "source": "Sagatavoja komunikācijas nodaļa.",
+    "language": "lv",
+    "task": "infra.incident",
+    "expected": []
+  },
+  {
+    "id": "fresh-10-en",
+    "source": "Bids must include a signed declaration.",
+    "language": "en",
+    "task": "procurement.tender",
+    "expected": [
+      [
+        1,
+        "requirement"
+      ]
+    ]
+  },
+  {
+    "id": "fresh-10-lv",
+    "source": "Pretendentiem jāpievieno parakstīta deklarācija.",
+    "language": "lv",
+    "task": "procurement.tender",
+    "expected": [
+      [
+        1,
+        "requirement"
+      ]
+    ]
+  },
+  {
+    "id": "fresh-11-en",
+    "source": "The document has eight pages.",
+    "language": "en",
+    "task": "procurement.tender",
+    "expected": []
+  },
+  {
+    "id": "fresh-11-lv",
+    "source": "Dokumentam ir astoņas lappuses.",
+    "language": "lv",
+    "task": "procurement.tender",
+    "expected": []
+  }
+]

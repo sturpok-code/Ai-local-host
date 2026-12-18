@@ -96,10 +96,53 @@ const patterns = new Map(
     new RegExp("(?:^|[^\\p{L}\\p{N}])(?:" + cue + ")", "iu"),
   ]),
 );
+// Suppress bare field names and short document titles, not an entire
+// paragraph just because it mentions a template.
+const title =
+  /(?:^|\s)(?:template|handbook|agenda|contents|index|register|checklist|guidelines|veidne|paraugs|rokasgrāmata|darba kārtība|saturs|reģistrs|kontrolsaraksts|vadlīnijas)[.!]?$/iu;
+const unconfirmed = new Map([
+  [
+    "approval",
+    /(?:pending|awaiting|requested|request for|not (?:yet )?approved|denied|rejected|gaida|pieprasīt|lūdz|nav (?:vēl )?(?:saņemt|apstiprin|saskaņot)|noraidīt)/iu,
+  ],
+  [
+    "decision",
+    /(?:no decision|not (?:yet )?decided|undecided|decision (?:is )?pending|nav (?:vēl )?(?:pieņemt|izlem|nolem)|lēmums atlikts)/iu,
+  ],
+  [
+    "liability",
+    /(?:does not (?:cover|discuss|address|mention)|not discussed|no mention of|neaplūko|neapskata|nav (?:aprakstīt|minēt|aplūkot))/iu,
+  ],
+  [
+    "risk",
+    /(?:no (?:known |new )?risks?\b|risks? (?:ruled out|eliminated)|nav (?:jaunu )?risku|risks novērsts)/iu,
+  ],
+  [
+    "resolution",
+    /(?:not (?:yet )?(?:fixed|resolved)|unresolved|nav (?:atrisināt|novērst))/iu,
+  ],
+]);
 export function candidates(text, labels) {
   const line = text.normalize("NFKC").trim();
-  if (!line) return [];
-  const result = labels.filter((label) => patterns.get(label).test(line));
+  if (
+    !line ||
+    /[:：]$/u.test(line) ||
+    (line.length <= 80 &&
+      !/[.!?;:]/u.test(line.slice(0, -1)) &&
+      title.test(line))
+  )
+    return [];
+  const result = labels.filter(
+    (label) =>
+      patterns.get(label).test(line) && !unconfirmed.get(label)?.test(line),
+  );
+  if (
+    result.includes("incident") &&
+    result.some((x) =>
+      ["hardware", "software", "access", "network"].includes(x),
+    )
+  )
+    return result.filter((x) => x !== "incident");
   // Do not mistake a missing submission for a tender requirement.
   if (result.includes("gap"))
     return result.filter((x) => x !== "requirement" && x !== "evidence");

@@ -1,3 +1,4 @@
+import fresh from './fresh.json' with {type:'json'};
 import {handle} from '../worker.mjs';
 import {catalog} from '../catalog.mjs';
 import fixtures from '../evaluation.json' with {type:'json'};
@@ -8,7 +9,7 @@ const model='qwen2.5:1.5b';
 const env={MI_AI_ENABLED:'true',MI_GUARD:model,MI_MODEL:model};
 const results={}, failed=[];
 let exact=0,skipped=0,emptyErrors=0;
-for(const set of [fixtures,extra]){
+for(const set of [fixtures,extra,fresh]){
 exact=0;skipped=0;emptyErrors=0;
 for(const {id,task,source,expected} of set){
   const role=catalog.find(c=>c[0]===task)[1];
@@ -25,7 +26,7 @@ for(const {id,task,source,expected} of set){
   if(failed.length===5&&Object.keys(results).length===5)throw Error('Local inference unavailable');
 }
 console.log('SET_SUMMARY',JSON.stringify({size:set.length,exact,skipped,emptyErrors}));
-if(set===extra)break;
+if(set!==fixtures)continue;
 const {scores}=evaluate(results);
 console.log('SMOKE_SUMMARY',JSON.stringify({exact,failed,total:fixtures.length,overall:scores.overall,en:scores.en,lv:scores.lv}));
 }
