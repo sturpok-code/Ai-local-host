@@ -287,3 +287,25 @@ test("Keep guard format independent of the classifier schema and fail closed on 
   );
   assert.equal(r.status, 503);
 });
+test("Separate descriptions of fields and procedures from actual assignments and escalations", () => {
+  const status = tasks.get("project.status").slice(1),
+    kb = tasks.get("it.knowledge").slice(1);
+  assert.deepEqual(candidates("The owner column is mandatory.", status), []);
+  assert.deepEqual(candidates("Lauks “Atbildīgais” ir tukšs.", status), []);
+  assert.deepEqual(candidates("Owner: Aija", status), ["owner"]);
+  assert.deepEqual(candidates("Guide to ticket escalation", kb), []);
+  assert.deepEqual(candidates("Eskalācijas procedūras apraksts", kb), []);
+  assert.deepEqual(candidates("Support escalated the case.", kb), [
+    "escalation",
+  ]);
+});
+test("Distinguish blocked user activity from a technical symptom", () => {
+  const labels = tasks.get("infra.incident").slice(1);
+  for (const line of [
+    "Drivers could not print labels.",
+    "Darbinieki nevarēja atvērt atskaites.",
+  ])
+    assert.deepEqual(candidates(line, labels), ["impact"]);
+  assert.deepEqual(candidates("The display flickers.", labels), ["symptom"]);
+  assert.deepEqual(candidates("The customer handbook arrived.", labels), []);
+});

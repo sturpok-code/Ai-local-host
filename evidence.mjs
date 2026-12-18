@@ -100,6 +100,14 @@ const patterns = new Map(
 // paragraph just because it mentions a template.
 const title =
   /(?:^|\s)(?:template|handbook|agenda|contents|index|register|checklist|guidelines|veidne|paraugs|rokasgrāmata|darba kārtība|saturs|reģistrs|kontrolsaraksts|vadlīnijas)[.!]?$/iu;
+const formField =
+  /(?:\b(?:field|column|checkbox)\b.*\b(?:optional|required|mandatory|blank|empty)\b|(?:lauks|kolonna|rūtiņa).*(?:obligāt|tukš|nepieciešam))/iu;
+const referenceTitle =
+  /^(?:guide to |overview of |how to |introduction to )|(?:procedures?|manual|procedūr\p{L}* apraksts|pamācība|ceļvedis|instrukcija)\.?$/iu;
+const affectedUsers =
+  /(?:\b(?:customers?|clients?|staff|users?|teams?|operators?|drivers?|employees?)\b|(?:klient|lietotāj|operator|vadītāj|darbiniek|komand)\p{L}*)/iu;
+const unableToWork =
+  /(?:\b(?:cannot|could not|unable to|can't|couldn't|were prevented from|lost access)\b|nevarēj|nespēj|nebija iespējams|nevar\b)/iu;
 const unconfirmed = new Map([
   [
     "approval",
@@ -132,9 +140,25 @@ export function candidates(text, labels) {
       title.test(line))
   )
     return [];
+  if (
+    line.length <= 120 &&
+    !/[:;!?]/u.test(line) &&
+    (formField.test(line) || referenceTitle.test(line))
+  )
+    return [];
+  // Affected people being unable to work is an operational consequence.
+  // Keep the symptom tag for technical symptoms without user impact.
+  const userImpact =
+    labels.includes("impact") &&
+    labels.includes("symptom") &&
+    affectedUsers.test(line) &&
+    unableToWork.test(line);
   const result = labels.filter(
     (label) =>
-      patterns.get(label).test(line) && !unconfirmed.get(label)?.test(line),
+      (userImpact && label === "impact") ||
+      (!(userImpact && label === "symptom") &&
+        patterns.get(label).test(line) &&
+        !unconfirmed.get(label)?.test(line)),
   );
   if (
     result.includes("incident") &&
