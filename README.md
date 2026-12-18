@@ -112,3 +112,8 @@ These rules favour precision. A synonym, a fact split across lines or mixed stat
 Tests exercise the 26 structured examples and scripted responses for 52 bilingual cases. For a regression check, run each evaluation.json source through the assigned task and record returned [line, label] pairs under each fixture ID. Use empty arrays for no findings. Run `npm run evaluate -- results.json` on those predictions. Never pass the expected answers into the model. Compare both languages and review missed cases. Use separate, independently annotated documents for deployment decisions. Report how many no-match cases produced a false alert, how many positive cases were missed and how often the classifier was skipped. Count blocked and failed reviews separately from successful empty reviews.
 
 Windows CI builds the gateway and tests the Node worker. Real AD sign-in, actual inference quality, network isolation and capacity require sandbox testing. This is a pilot, not a production deployment.
+
+
+## Privacy layer
+
+See [privacy architecture and GDPR acceptance checklist](docs/privacy-layer.md). Real personal data requires deployment-specific controller approval.
