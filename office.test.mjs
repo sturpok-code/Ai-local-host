@@ -7,7 +7,7 @@ const code = readFileSync("gateway/wwwroot/office.js", "utf8").replace(
   "./zip.js",
   new URL("./node_modules/fflate/esm/browser.js", import.meta.url).href,
 );
-const { readRows, report } = await import(
+const { readRows, report, readDocument } = await import(
   "data:text/javascript;base64," + Buffer.from(code).toString("base64")
 );
 test("CSV preview preserves quoting and removes soft hyphens, rejects extra or formula cells", async () => {
@@ -34,4 +34,12 @@ test("Office output encodes text and never emits a spreadsheet formula", async (
     assert.match(text, /=A1&lt;&amp;/);
     assert.doesNotMatch(text, /<f[ >]/);
   }
+});
+test("Microsoft 365 previews normalize text and reject unsafe files", async () => {
+  const read = (s, name) => readDocument(new File([s], name));
+  assert.equal(await read("A\u00adB\r\nC","mail.txt"),"AB\nC");
+  const vtt = "WEBVTT\n\n00:00:00.000 --> 00:00:01.000\n<v Test>Labdien</v>";
+  assert.equal((await read(vtt,"meeting.vtt")).trim(),"Test · Labdien");
+  for (const [s,file] of [["bad","x.vtt"],["bad\u202e","x.md"],["a".repeat(40001),"x.txt"],["x","mail.msg"],["x","x.docx"]])
+    await assert.rejects(read(s,file));
 });

@@ -4,13 +4,13 @@ const check = (ok) => {
 };
 const decode = (bytes) =>
   new TextDecoder("utf-8", { fatal: true }).decode(bytes);
-function workbook(bytes) {
+function xmlParts(bytes, word = false) {
   const files = new Map();
   let total = 0,
     entries = 0;
   const unzip = new Unzip((file) => {
     check(++entries <= 128);
-    if (!/^xl\/(sharedStrings|worksheets\/sheet\d+)\.xml$/.test(file.name))
+    if (word ? file.name !== "word/document.xml" : !/^xl\/(sharedStrings|worksheets\/sheet\d+)\.xml$/.test(file.name))
       return;
     check(
       !files.has(file.name) &&
@@ -41,6 +41,10 @@ function workbook(bytes) {
   unzip.register(UnzipInflate);
   for (let i = 0; i < bytes.length; i += 1024)
     unzip.push(bytes.subarray(i, i + 1024), i + 1024 >= bytes.length);
+  return files;
+}
+function workbook(bytes) {
+  const files = xmlParts(bytes);
   const all = (e, key) => Array.from(e.getElementsByTagNameNS("*", key));
   const content = (e) =>
     all(e, "t")
@@ -224,4 +228,42 @@ export function report(type, title, items) {
     ],
     { type: mime + main },
   );
+}
+
+// Only body paragraphs are supported. No remote resources or HTML are rendered.
+export async function readDocument(file) {
+  check(file.size > 0 && file.size <= 2000000);
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  let text;
+  if (/\.docx$/i.test(file.name)) {
+    const doc = xmlParts(bytes,true).get("word/document.xml");
+    const ns = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+    const body = doc?.getElementsByTagNameNS(ns,"body")[0];
+    check(body && !body.querySelector("del,ins,vanish,altChunk,txbxContent,webHidden,moveFrom,moveTo"));
+    const lines = [];
+    for (const paragraph of body.getElementsByTagNameNS(ns,"p")) {
+      let line = "";
+      for (const run of paragraph.getElementsByTagNameNS(ns,"r")) {
+        for (const item of run.children) {
+          if (item.namespaceURI !== ns) continue;
+          if (item.localName === "t") line += item.textContent;
+          if (item.localName === "tab") line += "\t";
+          if (["br","cr"].includes(item.localName)) line += "\n";
+        }
+      }
+      lines.push(line);
+    }
+    text = lines.join("\n");
+  } else {
+    check(/\.(txt|md|vtt)$/i.test(file.name));
+    text = decode(bytes).replace(/\r\n?/g,"\n");
+    if (/\.vtt$/i.test(file.name)) {
+      check(/^WEBVTT(?:[ \t].*)?\n/.test(text) && text.includes("-->"));
+      text = text.split("\n").slice(1).filter(line => !line.includes("-->"))
+        .map(line => line.replace(/<v ([^>]+)>/g,"$1 · ").replaceAll("</v>","")).join("\n");
+    }
+  }
+  text = text.replaceAll("\u00ad","");
+  check(text.trim() && text.length <= 40000 && !/[\p{Cf}\p{Cs}\x00-\x08\x0b-\x1f\x7f-\x9f]/u.test(text));
+  return text;
 }

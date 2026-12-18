@@ -1,4 +1,4 @@
-import { readRows, report } from "./office.js";
+import { readRows, report, readDocument } from "./office.js";
 let recent = [],
   favourites = [],
   approved = false,
@@ -31,7 +31,7 @@ function lock(value) {
   ))
     el.disabled = busy;
   for (const id of [
-    "find", "query", "filter",
+    "documentFile", "find", "query", "filter",
     "task",
     "source",
     "run",
@@ -265,6 +265,11 @@ function labels() {
 }
 function workspace() {
   const x = task();
+  $("importBox").hidden = !x.ai;
+  $("importLabel").textContent = t(
+    "SharePoint, Teams or Outlook · Choose a local DOCX, VTT, TXT or MD file",
+    "SharePoint, Teams vai Outlook · Izvēlieties lokālu DOCX, VTT, TXT vai MD failu",
+  );
   $("library").hidden = !x.searchable;
   $("lookup").textContent = t("Search approved documents", "Meklēt apstiprinātajos dokumentos");
   $("question").textContent = x.ai
@@ -491,5 +496,24 @@ $("find").onclick = async () => {
       422:t("Content blocked", "Saturs bloķēts"),
       429:t("Busy. Try later.", "Aizņemts. Mēģiniet vēlāk."),
     })[e] || t("Collection or service unavailable", "Kolekcija vai pakalpojums nav pieejams");
+  } finally { lock(false); }
+};
+
+$("documentFile").onchange = async event => {
+  const file = event.target.files[0];
+  event.target.value = "";
+  if (busy || !file || !task()?.ai) return;
+  lock(true);
+  try {
+    const text = await readDocument(file);
+    if ($("source").value && !confirm(t("Replace current text?", "Aizstāt pašreizējo tekstu?"))) return;
+    $("source").value = text;
+    $("source").oninput();
+    $("status").textContent = t(
+      "Preview only. Check for omissions, sensitive data and permissions before review. Word imports body text only.",
+      "Priekšskatījums. Pārbaudiet izlaisto tekstu, sensitīvos datus un atļaujas. Word importē tikai pamattekstu.",
+    );
+  } catch {
+    $("status").textContent = t("Cannot import this file. Check its format and size.", "Failu nevar importēt. Pārbaudiet formātu un izmēru.");
   } finally { lock(false); }
 };
