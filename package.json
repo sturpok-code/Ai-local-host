@@ -2,7 +2,8 @@
   "name": "mi-local-host",
   "version": "0.1.0",
   "dependencies": {
-    "diff": "9.0.0"
+    "diff": "9.0.0",
+    "fflate": "0.8.4"
   },
   "engines": {
     "node": ">=24"

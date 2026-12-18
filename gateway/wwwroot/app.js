@@ -1,3 +1,9 @@
+import { readRows, report } from "./office.js";
+let recent = [],
+  favourites = [],
+  approved = false,
+  feedback,
+  busy = false;
 import { columns, spreadsheet, priority } from "./pilot.js";
 const $ = (id) => document.getElementById(id);
 let lv = navigator.language.startsWith("lv"),
@@ -10,9 +16,18 @@ function reset() {
   $("results").replaceChildren();
   $("status").textContent = "";
   items = [];
+  approved = false;
+  if(task()) $("signoff").hidden=task().ai;
+  $("notice").textContent = $("ticket").value = $("minutes").value = "";
+  $("output").hidden = true;
   $("csv").hidden = true;
 }
-function lock(busy) {
+function lock(value) {
+  busy = value;
+  for (const el of document.querySelectorAll(
+    "#guided input,#shortcuts button,#output button,#pin,#append",
+  ))
+    el.disabled = busy;
   for (const id of [
     "filter",
     "task",
@@ -66,6 +81,7 @@ function render() {
     ["clear", "Clear", "Notīrīt"],
   ])
     $(id).textContent = t(en, la);
+  if (task()) workspace();
   $("hint").textContent = task()?.ai
     ? t(
         "Local AI · Suggested evidence only",
@@ -89,6 +105,9 @@ async function send(request) {
     $("status").textContent = "";
     if (data.tasks) {
       tasks = data.tasks;
+      const requested = new URLSearchParams(location.search).get("task");
+      if (tasks.some((x) => x.id === requested))
+        $("task").add(new Option("", requested));
       $("admin").hidden = !data.admin;
       $("review").hidden = !tasks.length;
       if (!tasks.length)
@@ -100,6 +119,14 @@ async function send(request) {
       return;
     }
     items = data.items;
+    feedback = data.feedback;
+    $("record").hidden = $("minutes").hidden = $("timing").hidden = !feedback;
+    $("output").hidden = !items.length;
+    recent = [task().id, ...recent.filter((id) => id !== task().id)].slice(
+      0,
+      4,
+    );
+    shortcuts();
     $("status").textContent = t("Results", "Rezultāti") + " · " + items.length;
     if (data.coverage) {
       items.sort((a, b) => priority(a) - priority(b));
@@ -165,6 +192,7 @@ $("task").onchange = () => {
     $("task").value = selected;
     return;
   }
+  $("fields").replaceChildren();
   $("filter").value = "";
   reset();
   $("source").value = "";
@@ -179,6 +207,8 @@ $("source").oninput = () => {
 $("clear").onclick = () => {
   reset();
   $("source").value = "";
+  $("fields").replaceChildren();
+  render();
 };
 $("example").onclick = () => {
   if (
@@ -207,3 +237,214 @@ $("csv").onclick = () => {
 };
 render();
 send({ action: "list" });
+function shortcuts() {
+  $("pin").textContent = favourites.includes(task().id)
+    ? t("★ Unpin", "★ Atspraust")
+    : t("☆ Favourite", "☆ Pievienot izlasei");
+  $("shortcuts").replaceChildren();
+  for (const id of new Set([...favourites, ...recent])) {
+    const x = tasks.find((y) => y.id === id);
+    if (!x) continue;
+    const b = document.createElement("button");
+    b.textContent = (favourites.includes(id) ? "★ " : "↺ ") + t(x.en, x.lv);
+    b.disabled = busy;
+    b.onclick = () => {
+      if (selected === id) return;
+      $("filter").value = "";
+      render();
+      $("task").value = id;
+      $("task").onchange();
+    };
+    $("shortcuts").append(b);
+  }
+}
+function labels() {
+  return task()?.format?.[Number(lv)]?.split(" | ") ?? [];
+}
+function workspace() {
+  const x = task();
+  $("units").textContent =
+    t("My teams · ", "Manas nodaļas · ") +
+    [...new Set(tasks.map((z) => z.role))].join(" · ");
+  shortcuts();
+  $("teams").textContent = t(
+    "Share workflow in Teams ↗",
+    "Kopīgot uzdevumu Teams ↗",
+  );
+  $("teams").href =
+    "https://teams.microsoft.com/share?href=" +
+    encodeURIComponent(location.origin + "/?task=" + encodeURIComponent(x.id));
+  $("guided").hidden = labels().length < 2;
+  $("guide").textContent = t(
+    "Build a row or import a spreadsheet",
+    "Pievienot rindu vai importēt tabulu",
+  );
+  $("append").textContent = t("Add row", "Pievienot rindu");
+  $("sheet").textContent = t(
+    "Drop or choose CSV / XLSX · One sheet, no header, dates as YYYY-MM-DD text",
+    "Ievelciet vai izvēlieties CSV / XLSX · Viena lapa bez virsrakstiem, datumi kā GGGG-MM-DD teksts",
+  );
+  const values = Array.from(
+    $("fields").querySelectorAll("input"),
+    (i) => i.value,
+  );
+  $("fields").replaceChildren(
+    ...labels().map((label, i) => {
+      const l = document.createElement("label"),
+        v = document.createElement("input");
+      l.textContent = label;
+      v.autocomplete = "off";
+      v.value = values[i] || "";
+      v.placeholder = x.sample?.split("\n")[0].split("|")[i]?.trim() || "";
+      l.append(v);
+      return l;
+    }),
+  );
+  $("signoff").hidden = x.ai;
+  $("submit").textContent = t("Get review code", "Saņemt pārbaudes kodu");
+  $("explain").textContent = t(
+    "Share the code and exact input separately with a second reviewer in your team. Valid for 30 minutes.",
+    "Nododiet kodu un precīzu ievadi atsevišķi savas nodaļas pārbaudītājam. Derīgs 30 minūtes.",
+  );
+  $("ticket").placeholder = t("Review code", "Pārbaudes kods");
+  $("approve").hidden = !x.approve;
+  $("approve").textContent = t(
+    "Approve matching result",
+    "Apstiprināt atbilstošu rezultātu",
+  );
+  $("timing").textContent = t(
+    "Minutes saved vs manual work (negative if slower)",
+    "Ietaupītās minūtes (negatīvs skaitlis, ja lēnāk)",
+  );
+  $("record").textContent = t("Record estimate", "Saglabāt aplēsi");
+}
+$("pin").onclick = () => {
+  const id = task().id;
+  favourites = favourites.includes(id)
+    ? favourites.filter((y) => y !== id)
+    : [id, ...favourites];
+  shortcuts();
+};
+$("append").onclick = () => {
+  const fields = [...$("fields").querySelectorAll("input")];
+  const values = fields.map((v) => v.value.trim());
+  const source = [$("source").value, ...[values.join(" | ")]]
+    .filter(Boolean)
+    .join("\n");
+  if (values.some((v) => !v || v.includes("|")) || source.length > 40000) {
+    $("status").textContent = t(
+      "Check all fields and length",
+      "Pārbaudiet laukus un garumu",
+    );
+    return;
+  }
+  $("source").value = source;
+  $("source").oninput();
+  fields.forEach((v) => (v.value = ""));
+};
+async function ingest(files) {
+  if (busy || $("guided").hidden) return;
+  lock(true);
+  try {
+    if (files.length !== 1) throw Error();
+    const next = await readRows(files[0], labels().length);
+    if (
+      $("source").value &&
+      !confirm(t("Replace the current input?", "Aizstāt pašreizējo ievadi?"))
+    )
+      return;
+    $("source").value = next;
+    $("source").oninput();
+    $("status").textContent = t(
+      "Check every row before review.",
+      "Pirms pārbaudes pārskatiet visas rindas.",
+    );
+  } catch {
+    $("status").textContent = t(
+      "Check columns, size, formulas and file format.",
+      "Pārbaudiet kolonnas, izmēru, formulas un faila formātu.",
+    );
+  } finally {
+    $("upload").value = "";
+    lock(false);
+  }
+}
+$("upload").onchange = (e) => ingest(e.target.files);
+$("drop").ondragover = (e) => e.preventDefault();
+$("drop").ondrop = (e) => {
+  e.preventDefault();
+  ingest(e.dataTransfer.files);
+};
+for (const kind of ["docx", "xlsx"])
+  $(kind).onclick = () => {
+    const a = document.createElement("a");
+    a.download = task().id + "." + kind;
+    a.href = URL.createObjectURL(
+      report(
+        kind,
+        t(task().en, task().lv) +
+          " · " +
+          (approved
+            ? t("Approved", "Apstiprināts")
+            : t(
+                "Draft · verify against original",
+                "Melnraksts · salīdziniet ar oriģinālu",
+              )),
+        items,
+      ),
+    );
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+  };
+$("print").onclick = () => window.print();
+for (const action of ["approve", "submit", "record"])
+  $(action).onclick = async () => {
+    if (busy) return;
+    if (
+      action === "record" &&
+      (!$("minutes").value || !$("minutes").checkValidity())
+    )
+      return $("minutes").reportValidity();
+    const request =
+      action === "record"
+        ? { action, feedback, minutes: Number($("minutes").value) }
+        : {
+            action,
+            task: task().id,
+            source: $("source").value,
+            code: $("ticket").value,
+          };
+    lock(true);
+    try {
+      const r = await fetch("/api", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(request),
+        redirect: "error",
+      });
+      if (!r.ok) throw Error();
+      const data = await r.json();
+      if (action === "record") {
+        $("minutes").hidden = $("timing").hidden = $("record").hidden = true;
+        $("notice").textContent = t("Estimate recorded", "Aplēse saglabāta");
+      } else if (action === "submit") {
+        $("ticket").value = data.code;
+        $("ticket").select();
+        $("notice").textContent = t("Code ready", "Kods gatavs");
+      } else if (data.approved) {
+        approved = true;
+        $("notice").textContent = t(
+          "Approved by second reviewer",
+          "Otrs pārbaudītājs apstiprināja",
+        );
+        $("signoff").hidden = true;
+      }
+    } catch {
+      $("notice").textContent = t(
+        "Request failed. Check access, input and expiry.",
+        "Neizdevās. Pārbaudiet piekļuvi, ievadi un termiņu.",
+      );
+    } finally {
+      lock(false);
+    }
+  };

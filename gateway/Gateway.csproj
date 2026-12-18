@@ -5,4 +5,8 @@
     <Nullable>enable</Nullable>
     <AspNetCoreHostingModel>InProcess</AspNetCoreHostingModel>
   </PropertyGroup>
+  <ItemGroup>
+    <Content Include="../node_modules/fflate/esm/browser.js" Link="wwwroot/zip.js" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="../node_modules/fflate/LICENSE" Link="wwwroot/fflate-notice.txt" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>

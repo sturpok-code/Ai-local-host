@@ -17,8 +17,11 @@ var root = config["MI_ROOT"] ?? "";
 if (!Path.IsPathFullyQualified(node) || !Path.IsPathFullyQualified(root)
     || !File.Exists(node) || !File.Exists(Path.Combine(root,"worker.mjs"))) throw new Exception("Check MI_NODE and MI_ROOT");
 string[] depts = ["Legal","Finance","Project","Procurement","IT","Management","Infrastructure","Maintenance"];
-var names = depts.SelectMany(d=>new[]{d,d+"Entry",d+"Manager"}).Concat(["AI","Admin"]);
+var names = depts.SelectMany(d=>new[]{d,d+"Entry",d+"Manager"}).Concat(["AI","Admin","Monitor"]);
 var tickets = new Tickets();
+var estimates = new Estimates();
+var fleet = new Fleet(config["MI_PEERS"]);
+var release = config["MI_RELEASE"];
 var groups = names.Where(k => !string.IsNullOrWhiteSpace(config["MI_SID_" + k]))
     .ToDictionary(k => k, k => new SecurityIdentifier(config["MI_SID_" + k]!));
 if (groups.Count == 0 || groups.Values.Any(s => !s.IsAccountSid()) ||
@@ -51,6 +54,13 @@ app.Use(async (ctx,next) => {
 });
 app.UseDefaultFiles();
 app.UseStaticFiles();
+// Optional internal status for a separate, authenticated monitoring client.
+app.MapGet("/mi-health", IResult (HttpContext ctx) => {
+    if (release is null || ctx.User.Identity is not WindowsIdentity id ||
+        !groups.TryGetValue("Monitor",out var group) || !new WindowsPrincipal(id).IsInRole(group))
+        return Results.StatusCode(403);
+    return Results.Json(new {ready=true,version=release});
+});
 app.MapPost("/api", async Task<IResult> (HttpContext ctx) => {
     var req = ctx.Request;
     if (req.Headers.Origin.ToString() != origin || !req.HasJsonContentType()
@@ -76,6 +86,14 @@ app.MapPost("/api", async Task<IResult> (HttpContext ctx) => {
         if (input.ValueKind != JsonValueKind.Object || !input.TryGetProperty("action", out var action)
             || action.ValueKind != JsonValueKind.String) return Results.BadRequest();
         var verb = action.GetString();
+        if (verb=="record" && id.User is not null) return estimates.Record(id.User.Value,roles,input);
+        if (verb=="fleet") {
+            if (!roles.Contains("Admin")) return Results.StatusCode(403);
+            return Results.Ok(new {peers=await fleet.Poll(ct),release,
+                models=(config["MI_APPROVED_MODELS"]??"").Split(',',StringSplitOptions.RemoveEmptyEntries)
+                  .Where(x=>System.Text.RegularExpressions.Regex.IsMatch(x,@"\A[a-zA-Z0-9][a-zA-Z0-9._-]{0,62}(:[a-zA-Z0-9._-]+)?\z") && !x.Contains("cloud",StringComparison.OrdinalIgnoreCase)).Take(20)});
+        }
+        if (verb is not ("admin" or "approve" or "submit" or "review" or "list")) return Results.BadRequest();
         var admin = verb == "admin";
         var approval = verb is "submit" or "approve";
         if (approval && (id.User is null || !input.TryGetProperty("task",out _) || !input.TryGetProperty("source",out _)))
@@ -85,7 +103,7 @@ app.MapPost("/api", async Task<IResult> (HttpContext ctx) => {
         var output = worker.StandardOutput.ReadToEndAsync(ct);
         var errors = worker.StandardError.ReadToEndAsync(ct);
         var payload = admin
-            ? JsonSerializer.Serialize(new { roles, request = new { action = "admin" }, mapped = groups.Keys.ToArray(), counts, since })
+            ? JsonSerializer.Serialize(new { roles, request = new { action = "admin" }, mapped = groups.Keys.ToArray(), counts, since, estimates=estimates.Summary() })
             : approval ? JsonSerializer.Serialize(new { roles, request = new { action = "verify", task = input.GetProperty("task"), source = input.GetProperty("source") } })
             : JsonSerializer.Serialize(new { roles, request = input });
         await worker.StandardInput.WriteAsync(payload.AsMemory(),ct);
@@ -98,7 +116,12 @@ app.MapPost("/api", async Task<IResult> (HttpContext ctx) => {
         if (approval && status==200) return tickets.Process(verb!,id.User!.Value,input,result.RootElement,roles);
         if (status == 200 && action.GetString() == "review" && input.TryGetProperty("task", out var task)
             && task.ValueKind == JsonValueKind.String && result.RootElement.TryGetProperty("items", out _))
+        {
             counts.AddOrUpdate(task.GetString()!, 1, (_, n) => n + 1);
+            var response=JsonSerializer.Deserialize<Dictionary<string,JsonElement>>(result.RootElement)!;
+            if(id.User is not null) response["feedback"]=JsonSerializer.SerializeToElement(estimates.Issue(id.User.Value,roles,task.GetString()!));
+            return Results.Json(response);
+        }
         return Results.Json(result.RootElement.Clone(), statusCode:status);
     } catch (JsonException) { return Results.BadRequest(); }
       catch (Exception) { return Results.StatusCode(503); }

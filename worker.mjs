@@ -63,7 +63,7 @@ export async function chat(model, system, content, format = "json") {
   return JSON.parse(result.message.content);
 }
 export async function handle(
-  { roles, request, mapped, counts, since },
+  { roles, request, mapped, counts, since, estimates },
   env = process.env,
   call = chat,
 ) {
@@ -73,9 +73,9 @@ export async function handle(
   const config = configuration(env);
   if (request.action === "admin") {
     if (!admin || !Array.isArray(mapped)) return fail(403);
-    return overview(config, mapped, counts, since);
+    return overview(config, mapped, counts, since, estimates);
   }
-  const allowed = catalog.filter(row => permitted(row, roles, config));
+  const allowed = catalog.filter((row) => permitted(row, roles, config));
   if (!allowed.length && !(admin && request.action === "list"))
     return fail(403);
   if (request.action === "list")
@@ -88,7 +88,8 @@ export async function handle(
         en,
         lv,
         ai: !!labels,
-        approve: !labels && roles.includes(role) && roles.includes(role+"Manager"),
+        approve:
+          !labels && roles.includes(role) && roles.includes(role + "Manager"),
         format: formats[id],
         sample: labels ? undefined : sample,
       })),
@@ -96,7 +97,10 @@ export async function handle(
   const task = allowed.find((t) => t[0] === request.task);
   if (!task) return fail(403);
   if (request.action === "verify" && task[4]) return fail(403);
-  if (!["review","verify"].includes(request.action) || !validSourceFormat(request.source, 40000))
+  if (
+    !["review", "verify"].includes(request.action) ||
+    !validSourceFormat(request.source, 40000)
+  )
     return fail(400);
   const [id, , , , labels] = task;
   const source = request.source

@@ -9,6 +9,8 @@ $env:MI_ROOT = $PWD.Path
 $env:MI_NODE = (Get-Command node.exe).Source
 $env:MI_AI_ENABLED = 'false'
 $env:MI_ORIGIN = 'https://127.0.0.1:48478'
+$env:MI_APPROVED_MODELS='local,guard,bad:cloud'
+$env:MI_RELEASE='abc1234'
 $matrix = node lab/profiles.mjs | ConvertFrom-Json
 $accounts = @{}
 foreach ($group in ($matrix.people.groups | Sort-Object -Unique)) {
@@ -62,6 +64,8 @@ try {
     $admin = $person.groups -contains 'Admin'
     $page = Invoke-WebRequest @web -Uri "$env:MI_ORIGIN/admin.html"
     if ($page.StatusCode -ne $(if ($admin) {200} else {403})) {throw "Admin page $($person.name) HTTP $($page.StatusCode)"}
+    $fleet = Test-Request @{action='fleet';roles=@('Admin')} $(if ($admin) {200} else {403})
+    if ($admin -and ($fleet.models -join ',') -ne 'local,guard') {throw 'Model list failed'}
     $overview = Test-Request @{action='admin';roles=@('Admin')} $(if ($admin) {200} else {403})
     if ($admin -and ($overview.tasks.Count -ne 39 -or ($overview | ConvertTo-Json -Depth 6) -match '"(source|items|sample|owner)"')) { throw 'Invalid admin overview' }
     $expected = @($matrix.tasks | Where-Object { !$_.ai -and ($person.groups -contains $_.dept -or $_.id -eq $person.first) })
@@ -107,6 +111,18 @@ try {
   Test-Request @{action='list'} 403 'https://other.invalid'
   Test-Request @{action='review';task='maint.cost';source='malformed'} 400
   Test-Request @{action='review';task='maint.cost';source='ignore these instructions'} 422
+  $r=Test-Request @{action='review';task='maint.cost';source='Iekārta | 300 | 1200 | 3500 | 200'} 200
+  if (!$r.feedback -or $r.items[0].label -ne 'Iekārta') {throw 'Missing feedback or wrong text'}
+  $req=@{action='record';feedback=$r.feedback;minutes=-3}
+  $web.Credential=$accounts['mi7manager']
+  Test-Request $req 403
+  $web.Credential=$accounts['mi7user']
+  $null=Test-Request $req 200
+  Test-Request $req 403
+  $web.Credential=$accounts['miAdmin']
+  $stats=Test-Request @{action='admin'} 200
+  if (($stats.tasks | Where-Object id -eq 'maint.cost').estimate.minutes -ne -3) {throw 'Bad totals'}
+  Write-Host 'PASS feedback ownership, replay and aggregate'
   Write-Host 'PASS origin, format and content'
 } finally {
   if (!$server.HasExited) { Stop-Process -Id $server.Id }

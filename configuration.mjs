@@ -28,14 +28,15 @@ export function configuration(env) {
   return { valid, selected: new Set(valid ? selected : []), ai };
 }
 
-export function overview(config, mapped, counts, since) {
+export function overview(config, mapped, counts, since, estimates) {
   const groups = new Set(mapped);
   const tasks = catalog.map(([id, role, en, lv, labels]) => {
     const state = !config.valid
       ? "invalidList"
       : !config.selected.has(id)
         ? "excluded"
-        : !groups.has(role) && !(starter[role] === id && groups.has(role+"Entry"))
+        : !groups.has(role) &&
+            !(starter[role] === id && groups.has(role + "Entry"))
           ? "group"
           : !labels
             ? "ready"
@@ -46,7 +47,7 @@ export function overview(config, mapped, counts, since) {
                 : !groups.has("AI")
                   ? "aiGroup"
                   : "ready";
-    return { id, role, en, lv, ai: !!labels, state, count: counts?.[id] ?? 0 };
+    return { id, role, en, lv, ai: !!labels, state, estimate: estimates?.[id], count: counts?.[id] ?? 0 };
   });
   return {
     status: 200,
