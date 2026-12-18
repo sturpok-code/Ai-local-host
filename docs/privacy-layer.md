@@ -21,3 +21,6 @@ GDPR Articles 5, 6, 9, 12–22, 25, 28, 30, 32–35 and 44–49 are relevant dep
 
 ## Offline retention maintenance
 Stop gateway and publishing processes, verify legal holds and restrict directory access. Run `node privacy-retention.mjs ABSOLUTE_DIR` to preview expired task packs; repeat with `--apply` only after approval. Schedule an approved maintenance window. This does not erase source files, backups or snapshots. Automatic scheduling remains a deployment responsibility.
+
+## Additional controls
+Restricted labelled data indicators are rejected before review; this is heuristic, not comprehensive classification. See [privacy operations and acceptance](privacy-operations.md) for operator rights procedures, retention, backups and incident response.
