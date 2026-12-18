@@ -2,20 +2,18 @@
 $ErrorActionPreference='Stop'
 $root=Join-Path $env:RUNNER_TEMP ([guid]::NewGuid().ToString())
 $null=New-Item $root -ItemType Directory
-$script:context=$null
-$script:bad=$false
-$script:calls=0
-function Get-MgContext { $script:context }
+$state=@{context=$null;bad=$false;calls=0}
+function Get-MgContext { $state.context }
 function Connect-MgGraph($ClientId,$TenantId,$Scopes,$ContextScope,$Environment,[switch]$NoWelcome) {
   if ($ContextScope -ne 'Process' -or $Environment -ne 'Global') {throw 'Bad context'}
-  $script:context=@{ClientId="$ClientId";TenantId="$TenantId";AuthType='Delegated';Scopes=@($Scopes)}
-  if ($script:bad) {$script:context.Scopes+='Mail.ReadWrite'}
+  $state.context=@{ClientId="$ClientId";TenantId="$TenantId";AuthType='Delegated';Scopes=@($Scopes)}
+  if ($state.bad) {$state.context.Scopes+='Mail.ReadWrite'}
 }
-function Disconnect-MgGraph { $script:context=$null }
+function Disconnect-MgGraph { $state.context=$null }
 function Invoke-MgGraphRequest($Method,$Uri,$OutputType,$Headers) {
-  $script:calls++
+  $state.calls++
   if ($Method -ne 'GET' -or !$Uri.StartsWith('https://graph.microsoft.com/v1.0/')) {throw 'Unexpected request'}
-  switch ($script:context.Scopes[0]) {
+  switch ($state.context.Scopes[0]) {
     'Mail.Read' {
       if ($Uri -notlike '*/me/messages/abc*' -or $Headers.Prefer -ne 'outlook.body-content-type="text"') {throw 'Mail mismatch'}
     }
@@ -38,16 +36,16 @@ try {
   foreach ($kind in 'Teams','Outlook','SharePoint') {
     $out=Join-Path $root "$kind.txt"
     & "$PSScriptRoot/../integrations/Read-M365.ps1" @params -Source $kind -OutputFile $out
-    if ([IO.File]::ReadAllText($out) -ne 'Example' -or $script:context) {throw 'Bad export'}
+    if ([IO.File]::ReadAllText($out) -ne 'Example' -or $state.context) {throw 'Bad export'}
   }
-  if ($script:calls -ne 5) {throw 'Bad number of calls'}
-  $script:bad=$true
+  if ($state.calls -ne 5) {throw 'Bad number of calls'}
+  $state.bad=$true
   foreach ($id in 'abc','../abc','abc?bad') {
     $params.ItemId=$id
     $blocked=$false
     try { & "$PSScriptRoot/../integrations/Read-M365.ps1" @params -Source Teams -OutputFile (Join-Path $root 'blocked.txt') }
     catch {$blocked=$true}
-    if (!$blocked -or $script:calls -ne 5) {throw 'Expected denial'}
+    if (!$blocked -or $state.calls -ne 5) {throw 'Expected denial'}
   }
   Write-Host 'PASS Microsoft 365 fictional delegated imports and denial checks'
 } finally {Remove-Item $root -Recurse -Force}
