@@ -1,0 +1,28 @@
+name: Windows authentication lab
+on:
+  push:
+    branches: [lab/admin-access]
+permissions:
+  contents: read
+jobs:
+  gateway:
+    strategy:
+      matrix:
+        profile: [admin, employee]
+    env:
+      LAB_PROFILE: ${{ matrix.profile }}
+    runs-on: windows-2025
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+      - run: npm ci --ignore-scripts
+      - shell: pwsh
+        run: ./lab/windows.ps1
