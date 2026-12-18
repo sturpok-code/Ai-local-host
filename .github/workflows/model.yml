@@ -1,8 +1,8 @@
 name: Fictional live model benchmark
 on:
   workflow_dispatch:
-  push:
-    branches: [feature/v03-scoped-knowledge]
+  pull_request:
+    branches: [main]
     paths: ['lab/model.mjs', '.github/workflows/model.yml']
 permissions:
   contents: read
