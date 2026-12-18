@@ -4,6 +4,7 @@ let lv = navigator.language.startsWith("lv"),
   tasks = [],
   items = [];
 const t = (a, b) => (lv ? b : a);
+let selected;
 const task = () => tasks.find((x) => x.id === $("task").value);
 function reset() {
   $("results").replaceChildren();
@@ -12,19 +13,45 @@ function reset() {
   $("csv").hidden = true;
 }
 function lock(busy) {
-  for (const id of ["task", "source", "run", "clear", "example", "lang"])
+  for (const id of [
+    "filter",
+    "task",
+    "source",
+    "run",
+    "clear",
+    "example",
+    "lang",
+  ])
     $(id).disabled = busy;
   $("example").disabled = busy || !task()?.sample;
 }
 function render() {
-  const old = $("task").value;
+  const old = $("task").value || tasks[0]?.id;
+  const query = $("filter").value.trim().toLowerCase();
+  const matches = tasks.filter((x) =>
+    [x.role, x.id, x.en, x.lv].join(" ").toLowerCase().includes(query),
+  );
+  $("matches").textContent = query
+    ? matches.length +
+      t(
+        " matches · current stays visible",
+        " atbilstības · izvēlētais paliek redzams",
+      )
+    : "";
+  $("filter").placeholder = t(
+    "Search by workflow or ID",
+    "Meklēt uzdevumu vai ID",
+  );
+  $("filter").setAttribute("aria-label", $("filter").placeholder);
+  $("admin").textContent = t("Administration", "Pārvaldība");
   document.documentElement.lang = lv ? "lv" : "en";
   $("task").replaceChildren(
-    ...tasks.map(
-      (x) => new Option((x.ai ? "AI · " : "") + t(x.en, x.lv), x.id),
-    ),
+    ...tasks
+      .filter((x) => matches.includes(x) || x.id === old)
+      .map((x) => new Option((x.ai ? "AI · " : "") + t(x.en, x.lv), x.id)),
   );
   if (old) $("task").value = old;
+  selected = old;
   for (const [id, en, la] of [
     ["lang", "Latviski", "English"],
     ["heading", "Review workspace", "Pārbaudes rīki"],
@@ -62,6 +89,13 @@ async function send(request) {
     $("status").textContent = "";
     if (data.tasks) {
       tasks = data.tasks;
+      $("admin").hidden = !data.admin;
+      $("review").hidden = !tasks.length;
+      if (!tasks.length)
+        $("status").textContent = t(
+          "Open Administration to manage workflows.",
+          "Atveriet pārvaldību, lai pārvaldītu uzdevumus.",
+        );
       render();
       return;
     }
@@ -109,6 +143,7 @@ async function send(request) {
       }[e] || t("Service unavailable", "Pakalpojums nav pieejams");
   } finally {
     lock(!tasks.length);
+    $("lang").disabled = false;
   }
 }
 $("lang").onclick = () => {
@@ -116,7 +151,21 @@ $("lang").onclick = () => {
   reset();
   render();
 };
+$("filter").oninput = render;
 $("task").onchange = () => {
+  if (
+    $("source").value.trim() &&
+    !confirm(
+      t(
+        "Changing workflow clears the current input and results. Continue?",
+        "Mainot uzdevumu, ievade un rezultāti tiks dzēsti. Turpināt?",
+      ),
+    )
+  ) {
+    $("task").value = selected;
+    return;
+  }
+  $("filter").value = "";
   reset();
   $("source").value = "";
   render();
@@ -132,6 +181,16 @@ $("clear").onclick = () => {
   $("source").value = "";
 };
 $("example").onclick = () => {
+  if (
+    $("source").value.trim() &&
+    !confirm(
+      t(
+        "Replace the current input with an example?",
+        "Aizstāt pašreizējo ievadi ar piemēru?",
+      ),
+    )
+  )
+    return;
   reset();
   $("source").value = task().sample;
 };

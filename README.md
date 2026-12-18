@@ -44,8 +44,30 @@ MI_SID_Procurement=S-1-5-21-111111111-222222222-333333333-1102
 MI_AI_ENABLED=false
 ```
 
-4. Supported SID suffixes are Legal, Finance, Project, Procurement, IT, Management, Infrastructure, Maintenance and AI. Use a distinct group per role. Missing mappings grant nothing. The gateway reads the authenticated Windows token on each request. Group changes may require fresh Windows sign-in. Restrict local logon and protect the worker directory. Only IIS is an authentication boundary. Never expose the stdin worker as a network service.
+4. Supported SID suffixes are Legal, Finance, Project, Procurement, IT, Management, Infrastructure, Maintenance, AI and Admin. Use a distinct group per role. Missing mappings grant nothing. The gateway reads the authenticated Windows token on each request. Group changes may require fresh Windows sign-in. Restrict local logon and protect the worker directory. Only IIS is an authentication boundary. Never expose the stdin worker as a network service.
 5. Apply IIS rate limits, disable request body logging and restrict network access. The gateway allows two concurrent worker processes per instance, a 256000-byte request and a 110-second deadline. Check that unauthenticated users, wrong groups and forged request roles cannot obtain results. Verify one permitted calculator, a denied calculator and group removal with a fresh token before broadening the trial.
+
+## Workflow administration
+
+Set `MI_SID_Admin` to a separate Windows security group SID and recycle the gateway. Open **Administration** from the workspace or visit `/admin.html`. The static page contains no configuration. The server checks group membership before returning the overview. Admin membership alone grants no review permission. Leave this mapping unset to disable admin access.
+
+The overview shows the 39 workflows, required department, processing type, local configuration and successful local reviews since this gateway process started. Counts exclude failed requests and reset on process restart. They are separate for each gateway instance. There is no stored activity log. A configured task may still be unavailable to a user or have an unreachable model.
+
+### Compare with MI Tools
+
+In the [MI Tools](https://github.com/sturpok-code/mi-tools) API directory with its normal settings loaded, run this Node 24 command. It uses the existing local configuration check. It creates a new file without overwriting an existing one.
+
+```powershell
+node --input-type=module -e "import { checkConfig } from './preflight.mjs'; import { writeFileSync } from 'node:fs'; const {mode,enabled}=checkConfig(process.env); writeFileSync('mi-cloud.json',JSON.stringify({checked:new Date().toISOString(),mode,enabled}),{flag:'wx'})"
+```
+
+Open **Import JSON** and choose the file. The report stays in browser memory until removed or the page is reloaded. It contains only the time, mode and configured workflow IDs. Use **Differences** to compare availability. Always verify the file source and time. Reports are unsigned, do not check service health and can be stale. Keep configuration files out of source control.
+
+### Plan changes
+
+**Plan changes** starts with all configured workflows for one environment, regardless of search filters. Clear boxes to draft a smaller `MI_TASKS` list. Copying it does not apply changes. Compare against the current service configuration first, especially after any group or licence changes. Any omitted ID, including one unavailable today, stays excluded until added again.
+
+Apply an approved list in the selected service environment and restart that service. Test allowed and denied access and restore the previous setting if necessary. Without `MI_TASKS`, local access follows the existing role and AI configuration. An empty, unknown or duplicate ID disables local reviews until fixed. The list cannot bypass Windows groups or enable AI. The cloud service retains its own Entra and SKU checks.
 
 ## Optional local inference
 

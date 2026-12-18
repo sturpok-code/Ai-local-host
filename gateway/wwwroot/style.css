@@ -78,3 +78,19 @@ section {
 #hint {
   color: #405e6b;
 }
+
+a {
+  color: inherit;
+  letter-spacing: normal;
+}
+#filter {
+  width: min(100%, 360px);
+  margin-bottom: 15px;
+}
+#matches {
+  color: #405e6b;
+  margin-left: 10px;
+}
+#pick {
+  display: block;
+}

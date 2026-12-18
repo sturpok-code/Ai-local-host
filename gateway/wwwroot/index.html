@@ -7,12 +7,18 @@
   <title>MI Local Host</title
   ><link rel="stylesheet" href="style.css" />
   <main>
-    <header><b>MI / LOCAL HOST</b><button id="lang">Latviski</button></header>
+    <header>
+      <b>MI / LOCAL HOST</b
+      ><a hidden href="/admin.html" target="_blank" rel="noopener" id="admin"
+        >Admin</a
+      ><button id="lang">Latviski</button>
+    </header>
     <h1 id="heading">Review workspace</h1>
     <p id="note">
       Fictional data only. Check every finding against the original.
     </p>
-    <article>
+    <article hidden id="review">
+      <input id="filter" type="search" disabled /> <span id="matches"></span>
       <label id="pick" for="task">Workflow</label>
       <select id="task" disabled></select>
       <p id="hint"></p>
