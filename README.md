@@ -57,8 +57,16 @@ The worker screens input locally, masks common emails and Latvian phone numbers 
 
 Local screening has not demonstrated parity with Azure Prompt Shields. Injection, incomplete masking, model mistakes and context truncation remain possible. Review the original in full. Check the service's own logs and retention. Keep real documents out of the pilot.
 
+## How evidence suggestions are filtered
+
+The guard must clear every prepared section before any classification. The worker uses [English and Latvian wording rules](evidence.mjs) to narrow the possible labels on each line. If no line qualifies, the classifier is skipped. Otherwise the classifier can use the other lines as context. The worker validates the model response against the task and checks each proposed label against the cited line before showing it. A keyword alone cannot generate a finding.
+
+The browser reports two counts. **Lines excluded** counts distinct nonblank source lines without eligible labels. **Filtered suggestions** counts rejected model proposals before deduplication, so repeated proposals from overlapping sections can count more than once. A section at the output limit still triggers a warning even if some proposals were filtered.
+
+These rules favour precision. A synonym, a fact split across lines or mixed statements can cause a miss. Titles and negations can still produce false positives. Check the original even when the result is empty. The wording rules do not provide injection protection.
+
 ## Validation
 
-Tests exercise the 26 structured examples and scripted responses for 52 bilingual cases. For an independent benchmark, run each evaluation.json source through the assigned task and record returned [line, label] pairs under each fixture ID. Use empty arrays for no findings. Run `npm run evaluate -- results.json` on those predictions. Never pass the expected answers into the model. Compare both languages and review missed cases.
+Tests exercise the 26 structured examples and scripted responses for 52 bilingual cases. For a regression check, run each evaluation.json source through the assigned task and record returned [line, label] pairs under each fixture ID. Use empty arrays for no findings. Run `npm run evaluate -- results.json` on those predictions. Never pass the expected answers into the model. Compare both languages and review missed cases. Use separate, independently annotated documents for deployment decisions. Report how many no-match cases produced a false alert, how many positive cases were missed and how often the classifier was skipped. Count blocked and failed reviews separately from successful empty reviews.
 
 Windows CI builds the gateway and tests the Node worker. Real AD sign-in, actual inference quality, network isolation and capacity require sandbox testing. This is a pilot, not a production deployment.
