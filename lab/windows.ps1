@@ -8,7 +8,7 @@ $hostConfig = Join-Path $env:RUNNER_TEMP 'applicationhost.config'
 $env:MI_ROOT = $PWD.Path
 $env:MI_NODE = (Get-Command node.exe).Source
 $env:MI_AI_ENABLED = 'false'
-$env:MI_ORIGIN = 'https://localhost:44347'
+$env:MI_ORIGIN = 'https://127.0.0.1:48478'
 $id = [Security.Principal.WindowsIdentity]::GetCurrent()
 $principal = [Security.Principal.WindowsPrincipal]::new($id)
 $groups = @($id.Groups | Where-Object { $_.IsAccountSid() -and $principal.IsInRole($_) })
@@ -23,21 +23,25 @@ $sites.SelectNodes('site') | ForEach-Object { [void]$sites.RemoveChild($_) }
 $entry = $xml.CreateElement('site')
 $entry.SetAttribute('name','LocalLab')
 $entry.SetAttribute('id','1')
-$entry.InnerXml = '<application path="/" applicationPool="Clr4IntegratedAppPool"><virtualDirectory path="/" physicalPath="' + $site + '"/></application><bindings><binding protocol="https" bindingInformation="*:44347:localhost"/></bindings>'
+$entry.InnerXml = '<application path="/" applicationPool="Clr4IntegratedAppPool"><virtualDirectory path="/" physicalPath="' + $site + '"/></application><bindings><binding protocol="https" bindingInformation="127.0.0.1:48478:"/></bindings>'
 [void]$sites.AppendChild($entry)
 $xml.SelectSingleNode('/configuration/system.webServer/security/authentication/anonymousAuthentication').SetAttribute('enabled','false')
 $xml.SelectSingleNode('/configuration/system.webServer/security/authentication/windowsAuthentication').SetAttribute('enabled','true')
 $xml.Save($hostConfig)
 $log = Join-Path $env:RUNNER_TEMP 'iis.log'
+$cert = New-SelfSignedCertificate -DnsName localhost -CertStoreLocation Cert:\LocalMachine\My -NotAfter (Get-Date).AddHours(1)
+netsh http add sslcert ipport=127.0.0.1:48478 "certhash=$($cert.Thumbprint)" 'appid={3607F7AA-862D-4817-ACAB-8A40D8957303}'
+if ($LASTEXITCODE) { throw 'Loopback binding failed' }
+Write-Host 'ASP.NET Core registration:' ($xml.OuterXml.Contains('AspNetCoreModuleV2'))
 $server = Start-Process "$root\iisexpress.exe" -ArgumentList "/config:$hostConfig","/site:LocalLab","/systray:false" -RedirectStandardOutput $log -PassThru
 try {
   # Only the loopback IIS Express development certificate on this VM.
   $web = @{SkipCertificateCheck=$true;SkipHttpErrorCheck=$true;MaximumRedirection=0;NoProxy=$true;TimeoutSec=25}
   for ($i=0; $i -lt 20; $i++) {
     if ($server.HasExited) { throw 'IIS Express startup failed' }
-    try { $anon = Invoke-WebRequest @web -Uri "$env:MI_ORIGIN/"; break } catch { Start-Sleep 1 }
+    try { $anon = Invoke-WebRequest @web -Uri "$env:MI_ORIGIN/"; break } catch { if ($i -eq 6) {throw}; Write-Host $_.Exception.Message; Start-Sleep 1 }
   }
-  if ($anon.StatusCode -ne 401) { throw "Anonymous expected 401 got $($anon.StatusCode)" }
+  if ($anon.StatusCode -ne 401) { Write-Host ($anon.Content -replace "<[^>]*>"," " -replace "\s+"," " | Out-String).Substring(0,[Math]::Min(800,($anon.Content -replace "<[^>]*>"," " -replace "\s+"," ").Length)); throw "Anonymous expected 401 got $($anon.StatusCode)" }
   Write-Host 'PASS anonymous 401'
   $web.UseDefaultCredentials = $true
   $home = Invoke-WebRequest @web -Uri "$env:MI_ORIGIN/"
@@ -64,5 +68,7 @@ try {
   Write-Host 'WINDOWS_LAB_OK'
 } finally {
   if (!$server.HasExited) { Stop-Process -Id $server.Id }
+  netsh http delete sslcert ipport=127.0.0.1:48478
+  Remove-Item "Cert:\LocalMachine\My\$($cert.Thumbprint)"
   Get-Content $log -Tail 10
 }
