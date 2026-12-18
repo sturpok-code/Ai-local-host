@@ -73,6 +73,18 @@ async function send(request) {
         " · Disagreements first. Section counts do not measure accuracy.",
         " · Vispirms nesakritības. Sadaļu skaits nenorāda precizitāti.",
       );
+      $("status").textContent +=
+        t(
+          " Lines excluded by evidence rules: ",
+          " Pēc atlases noteikumiem izlaistās rindas: ",
+        ) +
+        data.coverage.skippedLines +
+        t(" · Filtered suggestions: ", " · Atfiltrētie ieteikumi: ") +
+        data.coverage.rejectedMatches +
+        t(
+          ". Other wording may be missed. Read the full original.",
+          ". Citi formulējumi var palikt nepamanīti. Izlasiet visu oriģinālu.",
+        );
       if (data.coverage.capped)
         $("status").textContent += t(
           " Section limit reached.",
