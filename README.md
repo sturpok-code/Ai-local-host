@@ -55,6 +55,14 @@ Set `MI_SID_Admin` to a separate Windows security group SID and recycle the gate
 
 The overview shows the 39 workflows, required department, processing type, local configuration and successful local reviews since this gateway process started. Counts exclude failed requests and reset on process restart. They are separate for each gateway instance. There is no stored activity log. A configured task may still be unavailable to a user or have an unreachable model.
 
+### Reading the dashboard
+
+With all eight departments mapped, no workflow exclusions and AI off, 26 of 39 workflows are configured. The summary cards cover all departments even when the table is filtered. **Local reviews** counts successful review runs. Repeat runs count separately. The dashboard does not count distinct employees.
+
+**Minutes saved · estimates** shows the sum of voluntary estimates followed by the number of reports. Negative values mean the task took longer. A dash means no estimate was submitted. These totals reset with the review counts when the gateway process restarts.
+
+For example, a fictional spare parts row with 20 reviews and **24 · 8** means 8 reviews (40%) have estimates averaging 3 minutes saved. The other 12 reviews have unknown savings. Compare timed manual and assisted reviews, including corrections and approval, before estimating an overall benefit.
+
 ### Compare with MI Tools
 
 In the [MI Tools](https://github.com/sturpok-code/mi-tools) API directory with its normal settings loaded, run this Node 24 command. It uses the existing local configuration check. It creates a new file without overwriting an existing one.
