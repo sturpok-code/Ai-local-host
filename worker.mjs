@@ -1,3 +1,4 @@
+import { privacyAllowed } from "./privacy-policy.mjs";
 import { search, searchable } from "./knowledge.mjs";
 import { permitted } from "./access.mjs";
 import { configuration, overview, validTag } from "./configuration.mjs";
@@ -108,6 +109,7 @@ export async function handle(
   };
   if (request.action === "search") {
     if (!searchable(task, roles, env)) return fail(403);
+    if (typeof request.query !== "string" || !privacyAllowed(request.query)) return fail(422);
     return search(task, request.query, env, call, guard);
   }
   if (request.action === "verify" && task[4]) return fail(403);
@@ -120,7 +122,7 @@ export async function handle(
   const source = request.source
     .replaceAll("\u00ad", "")
     .replace(/\r\n?/g, "\n");
-  if (!clean(source, 40000)) return fail(422);
+  if (!clean(source, 40000) || !privacyAllowed(source)) return fail(422);
   if (!labels) {
     try {
       return { status: 200, department: task[1], items: calculate(id, source) };
