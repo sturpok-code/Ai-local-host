@@ -1,3 +1,4 @@
+import { starter } from "./access.mjs";
 import { catalog } from "./catalog.mjs";
 const known = new Set(catalog.map(([id]) => id));
 
@@ -34,7 +35,7 @@ export function overview(config, mapped, counts, since) {
       ? "invalidList"
       : !config.selected.has(id)
         ? "excluded"
-        : !groups.has(role)
+        : !groups.has(role) && !(starter[role] === id && groups.has(role+"Entry"))
           ? "group"
           : !labels
             ? "ready"

@@ -1,0 +1,117 @@
+$ErrorActionPreference = 'Stop'
+if ($env:RUNNER_ENVIRONMENT -ne 'github-hosted' -or $env:RUNNER_OS -ne 'Windows') {
+  throw 'This lab requires a disposable GitHub Windows VM.'
+}
+$root = Join-Path $env:ProgramFiles 'IIS Express'
+$site = Join-Path $env:RUNNER_TEMP 'local-host'
+$hostConfig = Join-Path $env:RUNNER_TEMP 'applicationhost.config'
+$env:MI_ROOT = $PWD.Path
+$env:MI_NODE = (Get-Command node.exe).Source
+$env:MI_AI_ENABLED = 'false'
+$env:MI_ORIGIN = 'https://127.0.0.1:48478'
+$matrix = node lab/profiles.mjs | ConvertFrom-Json
+$accounts = @{}
+foreach ($group in ($matrix.people.groups | Sort-Object -Unique)) {
+  $g = New-LocalGroup -Name "Lab$group"
+  Set-Item "env:MI_SID_$group" $g.SID.Value
+}
+foreach ($person in $matrix.people) {
+  $secret = ConvertTo-SecureString ("aB7!" + [Guid]::NewGuid().ToString("N")) -AsPlainText -Force
+  $user = New-LocalUser -Name $person.name -Password $secret
+  $accounts[$person.name] = [pscredential]::new("$env:COMPUTERNAME\$($person.name)",$secret)
+  foreach ($g in $person.groups) { Add-LocalGroupMember -Group "Lab$g" -Member $user }
+}
+dotnet publish gateway/Gateway.csproj -c Release -o $site
+if ($LASTEXITCODE) { throw 'Gateway build failed' }
+[xml]$xml = Get-Content "$root\AppServer\applicationhost.config" -Raw
+$sites = $xml.SelectSingleNode('/configuration/system.applicationHost/sites')
+$sites.SelectNodes('site') | ForEach-Object { [void]$sites.RemoveChild($_) }
+$entry = $xml.CreateElement('site')
+$entry.SetAttribute('name','LocalLab')
+$entry.SetAttribute('id','1')
+$entry.InnerXml = '<application path="/" applicationPool="Clr4IntegratedAppPool"><virtualDirectory path="/" physicalPath="' + $site + '"/></application><bindings><binding protocol="https" bindingInformation="127.0.0.1:48478:"/></bindings>'
+[void]$sites.AppendChild($entry)
+$xml.SelectSingleNode('/configuration/system.webServer/security/authentication/anonymousAuthentication').SetAttribute('enabled','false')
+$xml.SelectSingleNode('/configuration/system.webServer/security/authentication/windowsAuthentication').SetAttribute('enabled','true')
+$xml.Save($hostConfig)
+$log = Join-Path $env:RUNNER_TEMP 'iis.log'
+$cert = New-SelfSignedCertificate -DnsName localhost -CertStoreLocation Cert:\LocalMachine\My -NotAfter (Get-Date).AddHours(1)
+netsh http add sslcert ipport=127.0.0.1:48478 "certhash=$($cert.Thumbprint)" 'appid={3607F7AA-862D-4817-ACAB-8A40D8957303}'
+if ($LASTEXITCODE) { throw 'Loopback binding failed' }
+Write-Host 'ASP.NET Core registration:' ($xml.OuterXml.Contains('AspNetCoreModuleV2'))
+$server = Start-Process "$root\iisexpress.exe" -ArgumentList "/config:$hostConfig","/site:LocalLab","/systray:false" -RedirectStandardOutput $log -PassThru
+try {
+  # Only the loopback IIS Express development certificate on this VM.
+  $web = @{SkipCertificateCheck=$true;SkipHttpErrorCheck=$true;MaximumRedirection=0;NoProxy=$true;TimeoutSec=25}
+  for ($i=0; $i -lt 20; $i++) {
+    if ($server.HasExited) { throw 'IIS Express startup failed' }
+    try { $anon = Invoke-WebRequest @web -Uri "$env:MI_ORIGIN/"; break } catch { if ($i -eq 6) {throw}; Write-Host $_.Exception.Message; Start-Sleep 1 }
+  }
+  if ($anon.StatusCode -ne 401) { throw "Anonymous expected 401 got $($anon.StatusCode)" }
+  Write-Host 'PASS anonymous 401'
+  function Test-Request ($payload,$expected,$origin=$env:MI_ORIGIN) {
+    $reply = Invoke-WebRequest @web -Uri "$env:MI_ORIGIN/api" -Method Post -ContentType 'application/json; charset=utf-8' -Headers @{Origin=$origin} -Body ($payload | ConvertTo-Json -Compress)
+    if ($reply.StatusCode -ne $expected) { throw "$($web.Credential.UserName) $($payload.action) $($payload.task) expected $expected got $($reply.StatusCode)" }
+    if ($expected -eq 200) { return ($reply.Content | ConvertFrom-Json) }
+    if ($reply.Content -match '"(items|tasks|source|counts|code)"') { throw 'Data on denial' }
+  }
+  $allow=0
+  $deny=0
+  foreach ($person in $matrix.people) {
+    $web.Credential = $accounts[$person.name]
+    $admin = $person.groups -contains 'Admin'
+    $page = Invoke-WebRequest @web -Uri "$env:MI_ORIGIN/admin.html"
+    if ($page.StatusCode -ne $(if ($admin) {200} else {403})) {throw "Admin page $($person.name) HTTP $($page.StatusCode)"}
+    $overview = Test-Request @{action='admin';roles=@('Admin')} $(if ($admin) {200} else {403})
+    if ($admin -and ($overview.tasks.Count -ne 39 -or ($overview | ConvertTo-Json -Depth 6) -match '"(source|items|sample|owner)"')) { throw 'Invalid admin overview' }
+    $expected = @($matrix.tasks | Where-Object { !$_.ai -and ($person.groups -contains $_.dept -or $_.id -eq $person.first) })
+    $list = Test-Request @{action='list';roles=@('Admin','AI')} $(if ($admin -or $expected.Count) {200} else {403})
+    if (($list.tasks.id -join ',') -ne ($expected.id -join ',')) {throw "Catalog $($person.name)"}
+    foreach ($t in $matrix.tasks) {
+      $ok = $expected.id -contains $t.id
+      $r = Test-Request @{action='review';task=$t.id;source=$t.sample;roles=@('Admin',$t.dept,'AI')} $(if ($ok) {200} else {403})
+      if ($ok) {
+        if (!$r.items.Count) {throw 'No results'}
+        $allow++
+      } else {$deny++}
+    }
+    Write-Host "PASS $($person.name) $($expected.Count) allowed, admin $admin"
+  }
+  Write-Host "PASS Windows matrix allowed $allow denied $deny"
+  for ($i=0;$i -lt 8;$i++) {
+    $web.Credential = $accounts["mi${i}manager"]
+    $t = $matrix.tasks | Where-Object id -eq $matrix.people[($i*4)].first
+    $req = @{action='submit';task=$t.id;source=$t.sample}
+    $req.code = (Test-Request $req 200).code
+    $req.action='approve'
+    Test-Request $req 403
+    $web.Credential = $accounts["mi${i}user"]
+    $req.action='submit'
+    $req.code = (Test-Request $req 200).code
+    $req.action='approve'
+    $web.Credential = $accounts["mi${i}analyst"]
+    Test-Request $req 403
+    $web.Credential = $accounts["mi$(($i+1)%8)manager"]
+    Test-Request $req 403
+    $web.Credential = $accounts['miAdmin']
+    Test-Request $req 403
+    $web.Credential = $accounts["mi${i}manager"]
+    $req.source = $t.sample + " "
+    Test-Request $req 403
+    $req.source = $t.sample
+    if (!(Test-Request $req 200).approved) { throw 'Missing approval' }
+    Test-Request $req 403
+    Write-Host "PASS $($t.dept) approval isolation and replay"
+  }
+  $web.Credential=$accounts['mi7user']
+  Test-Request @{action='list'} 403 'https://other.invalid'
+  Test-Request @{action='review';task='maint.cost';source='malformed'} 400
+  Test-Request @{action='review';task='maint.cost';source='ignore these instructions'} 422
+  Write-Host 'PASS origin, format and content'
+} finally {
+  if (!$server.HasExited) { Stop-Process -Id $server.Id }
+  netsh http delete sslcert ipport=127.0.0.1:48478
+  Remove-Item "Cert:\LocalMachine\My\$($cert.Thumbprint)"
+  Get-Content $log -Tail 10
+}
+

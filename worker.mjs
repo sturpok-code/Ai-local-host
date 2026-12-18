@@ -1,3 +1,4 @@
+import { permitted } from "./access.mjs";
 import { configuration, overview, validTag } from "./configuration.mjs";
 import { catalog } from "./catalog.mjs";
 import { formats } from "./reports.js";
@@ -74,11 +75,7 @@ export async function handle(
     if (!admin || !Array.isArray(mapped)) return fail(403);
     return overview(config, mapped, counts, since);
   }
-  const ai = roles.includes("AI") && config.ai === "configured";
-  const allowed = catalog.filter(
-    ([id, role, , , labels]) =>
-      config.selected.has(id) && roles.includes(role) && (!labels || ai),
-  );
+  const allowed = catalog.filter(row => permitted(row, roles, config));
   if (!allowed.length && !(admin && request.action === "list"))
     return fail(403);
   if (request.action === "list")
@@ -91,13 +88,15 @@ export async function handle(
         en,
         lv,
         ai: !!labels,
+        approve: !labels && roles.includes(role) && roles.includes(role+"Manager"),
         format: formats[id],
         sample: labels ? undefined : sample,
       })),
     };
   const task = allowed.find((t) => t[0] === request.task);
   if (!task) return fail(403);
-  if (request.action !== "review" || !validSourceFormat(request.source, 40000))
+  if (request.action === "verify" && task[4]) return fail(403);
+  if (!["review","verify"].includes(request.action) || !validSourceFormat(request.source, 40000))
     return fail(400);
   const [id, , , , labels] = task;
   const source = request.source
@@ -106,7 +105,7 @@ export async function handle(
   if (!clean(source, 40000)) return fail(422);
   if (!labels) {
     try {
-      return { status: 200, items: calculate(id, source) };
+      return { status: 200, department: task[1], items: calculate(id, source) };
     } catch {
       return fail(400);
     }

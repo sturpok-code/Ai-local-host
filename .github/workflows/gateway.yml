@@ -1,0 +1,41 @@
+name: Directory and Windows access
+on:
+  push:
+    branches: [feature/pilot-suite]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  directory:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - run: npm ci --ignore-scripts
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends samba samba-ad-dc samba-dsdb-modules samba-vfs-modules
+          node lab/profiles.mjs > profiles.json
+          sudo --preserve-env=RUNNER_ENVIRONMENT /usr/bin/python3 lab/directory.py
+          MI_LAB_DIRECTORY=tokens.json node --test matrix.test.mjs
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+      - run: npm ci --ignore-scripts
+      - shell: pwsh
+        run: ./lab/windows.ps1
