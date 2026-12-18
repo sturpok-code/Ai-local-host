@@ -31,9 +31,11 @@ jobs:
           Write-Host "Account group count:" $groups.Count
           npm run demo
       - name: Verify the official Windows Ollama archive
+        env:
+          GH_TOKEN: ${{ github.token }}
         shell: pwsh
         run: |
-          $release = Invoke-RestMethod https://api.github.com/repos/ollama/ollama/releases/latest
+          $release = gh api repos/ollama/ollama/releases/latest | ConvertFrom-Json
           $asset = $release.assets | Where-Object name -eq 'ollama-windows-amd64.zip'
           if ($asset.digest -notmatch '^sha256:[0-9a-f]{64}$') { throw 'Missing release hash' }
           Write-Host $release.tag_name $asset.digest
