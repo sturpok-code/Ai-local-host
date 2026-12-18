@@ -7,6 +7,16 @@ Independent on-premises pilot derived from [MI Tools](https://github.com/sturpok
 | Local Basic | 26 calculators, comparisons and structured checks | Matching Windows department group |
 | Local AI | 13 additional evidence classification tasks | Department group plus AI group and explicit server configuration |
 
+## Proposed architecture
+
+![MI Local Host review flow through IIS, Windows group checks and the Node.js worker to structured calculations or optional local AI, then back to the reviewer](docs/architecture.svg)
+
+[Open the full-size diagram](docs/architecture.svg)
+
+The proposed pilot uses one Windows server. The [gateway](gateway/Program.cs) reads group membership from the authenticated Windows token. The [worker](worker.mjs) checks the selected task against those roles. Only AI tasks use Ollama. If any section fails screening, classification stops and the reviewer receives no findings.
+
+**Before deployment**, verify Windows sign-in and group restrictions in a test domain. For AI, also test the guard and model on fictional cases and confirm that outbound connections are blocked. The loopback address alone does not establish network isolation.
+
 ## Try the offline calculations
 
 From this directory with Node.js 24 and the locked dependency installed, run the following. The demo uses built-in fictional samples only. It opens no listener and tests no Windows identity.

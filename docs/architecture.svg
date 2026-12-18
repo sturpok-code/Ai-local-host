@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="920" viewBox="0 0 1120 920" role="img" aria-labelledby="title description">
+<title id="title">MI Local Host — proposed on-premises architecture</title>
+<desc id="description">An employee sends fictional data over HTTPS to IIS. Windows group checks restrict Node.js workflows. Structured tools run directly. Optional local AI screens all prepared sections before classification. Results return through IIS for human review.</desc>
+<g font-family="DejaVu Sans, Arial, sans-serif">
+<rect x="0" y="0" width="1120" height="920" rx="0" fill="#f5f8fb" stroke="none" stroke-width="2"/>
+<rect x="0" y="0" width="1120" height="92" rx="0" fill="#102e44" stroke="none" stroke-width="2"/>
+<text x="40" y="38" text-anchor="start" font-size="16" font-weight="700" fill="#87dfd0">MI LOCAL HOST     /     PROPOSED ARCHITECTURE</text>
+<text x="40" y="73" text-anchor="start" font-size="28" font-weight="700" fill="white">How a review runs on the internal network</text>
+<text x="1080" y="56" text-anchor="end" font-size="15" font-weight="700" fill="#ffffff">PILOT   •   FICTIONAL DATA ONLY</text>
+<rect x="40" y="118" width="1040" height="70" rx="14" fill="white" stroke="#c4d6df" stroke-width="2"/>
+<text x="64" y="161" text-anchor="start" font-size="22" font-weight="700" fill="#15374d">Employee browser</text>
+<text x="345" y="160" text-anchor="start" font-size="19" font-weight="400" fill="#38586a">Select an authorised workflow and submit text over HTTPS.</text>
+<path d="M560 188v44" stroke="#47697d" stroke-width="3"/><path d="M553 229h14l-7 10Z" fill="#47697d"/>
+<rect x="40" y="215" width="1040" height="549" rx="14" fill="#e6eef4" stroke="#c4d6df" stroke-width="2"/>
+<text x="62" y="244" text-anchor="start" font-size="15" font-weight="700" fill="#38586a">WINDOWS SERVER</text>
+<path d="M560 215v36" stroke="#47697d" stroke-width="3"/><path d="M553 248h14l-7 10Z" fill="#47697d"/>
+<rect x="64" y="258" width="992" height="83" rx="14" fill="#102e44" stroke="none" stroke-width="2"/>
+<text x="85" y="291" text-anchor="start" font-size="22" font-weight="700" fill="white">IIS  /  ASP.NET Core gateway</text>
+<text x="85" y="321" text-anchor="start" font-size="18" font-weight="400" fill="#d9e8f4">Windows Authentication checks identity. The gateway maps AD group SIDs to roles.</text>
+<path d="M560 341v32" stroke="#47697d" stroke-width="3"/><path d="M553 370h14l-7 10Z" fill="#47697d"/>
+<text x="579" y="367" text-anchor="start" font-size="16" font-weight="400" fill="#38586a">Roles and request via standard input</text>
+<rect x="64" y="380" width="992" height="82" rx="14" fill="white" stroke="#afc6d3" stroke-width="2"/>
+<text x="85" y="413" text-anchor="start" font-size="22" font-weight="700" fill="#15374d">Node.js worker</text>
+<text x="85" y="442" text-anchor="start" font-size="18" font-weight="400" fill="#38586a">Recheck task access, enforce input limits and block unsafe text before processing.</text>
+<path d="M560 462v24H268 M560 486H775" stroke="#47697d" fill="none" stroke-width="3"/>
+<path d="M268 485v21" stroke="#47697d" stroke-width="3"/><path d="M261 503h14l-7 10Z" fill="#47697d"/>
+<path d="M775 485v21" stroke="#47697d" stroke-width="3"/><path d="M768 503h14l-7 10Z" fill="#47697d"/>
+<rect x="64" y="513" width="408" height="223" rx="14" fill="#edf9f6" stroke="#8bc8bd" stroke-width="2"/>
+<rect x="493" y="513" width="563" height="223" rx="14" fill="#f5f6ff" stroke="#b3bee5" stroke-width="2"/>
+<text x="86" y="547" text-anchor="start" font-size="16" font-weight="700" fill="#006d63">LOCAL BASIC     /     26 TOOLS</text>
+<text x="86" y="585" text-anchor="start" font-size="22" font-weight="700" fill="#15374d">Structured calculations</text>
+<text x="86" y="621" text-anchor="start" font-size="18" font-weight="400" fill="#38586a">Requires the department group.</text>
+<text x="86" y="655" text-anchor="start" font-size="18" font-weight="400" fill="#38586a">Run calculations, comparisons</text>
+<text x="86" y="681" text-anchor="start" font-size="18" font-weight="400" fill="#38586a">and checks without a model.</text>
+<text x="516" y="547" text-anchor="start" font-size="16" font-weight="700" fill="#3454a0">OPTIONAL LOCAL AI     /     13 TOOLS</text>
+<text x="516" y="584" text-anchor="start" font-size="22" font-weight="700" fill="#15374d">Ollama on 127.0.0.1:11434</text>
+<text x="516" y="614" text-anchor="start" font-size="18" font-weight="400" fill="#38586a">Also requires the AI group and server settings.</text>
+<text x="516" y="648" text-anchor="start" font-size="18" font-weight="400" fill="#38586a">1   Mask common contacts and split the text.</text>
+<text x="516" y="678" text-anchor="start" font-size="18" font-weight="400" fill="#38586a">2   Screen every section before classification.</text>
+<text x="516" y="708" text-anchor="start" font-size="18" font-weight="400" fill="#38586a">3   Classify, then validate labels and line numbers.</text>
+<path d="M268 736v43H775V736" stroke="#47697d" fill="none" stroke-width="3"/>
+<path d="M560 779v23" stroke="#47697d" stroke-width="3"/><path d="M553 799h14l-7 10Z" fill="#47697d"/>
+<rect x="40" y="809" width="1040" height="86" rx="14" fill="#102e44" stroke="none" stroke-width="2"/>
+<text x="64" y="844" text-anchor="start" font-size="22" font-weight="700" fill="white">Human review</text>
+<text x="64" y="874" text-anchor="start" font-size="19" font-weight="400" fill="#d9e8f4">Results return through IIS to the browser. Check findings against the full original.</text>
+</g>
+</svg>
