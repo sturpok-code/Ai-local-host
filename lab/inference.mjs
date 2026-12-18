@@ -1,3 +1,4 @@
+import reserve from './reserve.json' with {type:'json'};
 import fresh from './fresh.json' with {type:'json'};
 import {handle} from '../worker.mjs';
 import {catalog} from '../catalog.mjs';
@@ -9,7 +10,7 @@ const model='qwen2.5:1.5b';
 const env={MI_AI_ENABLED:'true',MI_GUARD:model,MI_MODEL:model};
 const results={}, failed=[];
 let exact=0,skipped=0,emptyErrors=0;
-for(const set of [fixtures,extra,fresh]){
+for(const set of [fixtures,extra,fresh,reserve]){
 exact=0;skipped=0;emptyErrors=0;
 for(const {id,task,source,expected} of set){
   const role=catalog.find(c=>c[0]===task)[1];

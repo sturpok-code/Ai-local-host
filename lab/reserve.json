@@ -1,0 +1,154 @@
+[
+  {
+    "id": "reserve-0-en",
+    "source": "Restore the last stable build if the upgrade fails.",
+    "language": "en",
+    "task": "infra.change",
+    "expected": [
+      [
+        1,
+        "rollback"
+      ]
+    ]
+  },
+  {
+    "id": "reserve-0-lv",
+    "source": "Kļūmes gadījumā atgriezieties pie stabilās versijas.",
+    "language": "lv",
+    "task": "infra.change",
+    "expected": [
+      [
+        1,
+        "rollback"
+      ]
+    ]
+  },
+  {
+    "id": "reserve-1-en",
+    "source": "The request is on the agenda for Monday.",
+    "language": "en",
+    "task": "infra.change",
+    "expected": []
+  },
+  {
+    "id": "reserve-1-lv",
+    "source": "Pieprasījums ir iekļauts pirmdienas darba kārtībā.",
+    "language": "lv",
+    "task": "infra.change",
+    "expected": []
+  },
+  {
+    "id": "reserve-2-en",
+    "source": "My VPN disconnects every hour.",
+    "language": "en",
+    "task": "it.tickets",
+    "expected": [
+      [
+        1,
+        "network"
+      ]
+    ]
+  },
+  {
+    "id": "reserve-2-lv",
+    "source": "VPN savienojums pārtrūkst katru stundu.",
+    "language": "lv",
+    "task": "it.tickets",
+    "expected": [
+      [
+        1,
+        "network"
+      ]
+    ]
+  },
+  {
+    "id": "reserve-3-en",
+    "source": "I have no issues with my printer.",
+    "language": "en",
+    "task": "it.tickets",
+    "expected": []
+  },
+  {
+    "id": "reserve-3-lv",
+    "source": "Man ar printeri nav problēmu.",
+    "language": "lv",
+    "task": "it.tickets",
+    "expected": []
+  },
+  {
+    "id": "reserve-4-en",
+    "source": "The contract extends automatically every June.",
+    "language": "en",
+    "task": "legal.clauses",
+    "expected": [
+      [
+        1,
+        "renewal"
+      ]
+    ]
+  },
+  {
+    "id": "reserve-4-lv",
+    "source": "Līgums automātiski pagarinās katru gadu.",
+    "language": "lv",
+    "task": "legal.clauses",
+    "expected": [
+      [
+        1,
+        "renewal"
+      ]
+    ]
+  },
+  {
+    "id": "reserve-5-en",
+    "source": "This is a translation of the original.",
+    "language": "en",
+    "task": "legal.clauses",
+    "expected": []
+  },
+  {
+    "id": "reserve-5-lv",
+    "source": "Šis ir oriģināla tulkojums.",
+    "language": "lv",
+    "task": "legal.clauses",
+    "expected": []
+  },
+  {
+    "id": "reserve-6-en",
+    "source": "Balance outstanding is 36 euros.",
+    "language": "en",
+    "task": "finance.invoice",
+    "expected": [
+      [
+        1,
+        "amount"
+      ]
+    ]
+  },
+  {
+    "id": "reserve-6-lv",
+    "source": "Kopsumma ir 36 eiro.",
+    "language": "lv",
+    "task": "finance.invoice",
+    "expected": [
+      [
+        1,
+        "amount"
+      ]
+    ]
+  },
+  {
+    "id": "reserve-7-en",
+    "source": "Please file the document in May.",
+    "language": "en",
+    "task": "finance.invoice",
+    "expected": []
+  },
+  {
+    "id": "reserve-7-lv",
+    "source": "Dokumentu lūdzu arhivēt maijā.",
+    "language": "lv",
+    "task": "finance.invoice",
+    "expected": []
+  }
+]
