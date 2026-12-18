@@ -14,6 +14,8 @@ let selected;
 const task = () => tasks.find((x) => x.id === $("task").value);
 function reset() {
   $("results").replaceChildren();
+  $("hits").replaceChildren();
+  if (selected !== task()?.id) $("query").value = "";
   $("status").textContent = "";
   items = [];
   approved = false;
@@ -29,7 +31,7 @@ function lock(value) {
   ))
     el.disabled = busy;
   for (const id of [
-    "filter",
+    "find", "query", "filter",
     "task",
     "source",
     "run",
@@ -263,6 +265,12 @@ function labels() {
 }
 function workspace() {
   const x = task();
+  $("library").hidden = !x.searchable;
+  $("lookup").textContent = t("Search approved documents", "Meklēt apstiprinātajos dokumentos");
+  $("question").textContent = x.ai
+    ? t("Keywords · Local AI selects a passage", "Atslēgvārdi · Vietējais MI atlasa fragmentu")
+    : t("Keywords · Exact word matches", "Atslēgvārdi · Precīza vārdu sakritība");
+  $("find").textContent = t("Search", "Meklēt");
   $("units").textContent =
     t("My teams · ", "Manas nodaļas · ") +
     [...new Set(tasks.map((z) => z.role))].join(" · ");
@@ -448,3 +456,40 @@ for (const action of ["approve", "submit", "record"])
       lock(false);
     }
   };
+
+$("query").oninput = () => $("hits").replaceChildren();
+$("query").onkeydown = event => {
+  if (event.key === "Enter") $("find").click();
+};
+$("find").onclick = async () => {
+  if (busy || !task()?.searchable) return;
+  const query = $("query").value.replaceAll("\u00ad", "").trim();
+  const out = $("hits");
+  out.textContent = t("Searching…", "Meklē…");
+  lock(true);
+  try {
+    const response = await fetch("/api", {
+      method: "POST", redirect: "error", headers: {"Content-Type":"application/json"},
+      body: JSON.stringify({action:"search",task:task().id,query}),
+    });
+    if (!response.ok) throw response.status;
+    const {hits} = await response.json();
+    out.textContent = hits.length
+      ? t("Check each excerpt against the original.", "Salīdziniet fragmentus ar oriģinālu.")
+      : t("No matching passage. Try other keywords.", "Nav atbilstību. Izmēģiniet citus vārdus.");
+    for (const hit of hits) {
+      const row = document.createElement("section");
+      const cite = document.createElement("strong");
+      cite.textContent = hit.title + t(" · line ", " · rinda ") + hit.line + " · " + hit.hash.slice(0,12);
+      row.append(cite, document.createElement("br"), hit.excerpt);
+      out.append(row);
+    }
+  } catch (e) {
+    out.textContent = ({
+      400:t("Enter a keyword", "Ievadiet atslēgvārdu"),
+      403:t("Access denied", "Piekļuve liegta"),
+      422:t("Content blocked", "Saturs bloķēts"),
+      429:t("Busy. Try later.", "Aizņemts. Mēģiniet vēlāk."),
+    })[e] || t("Collection or service unavailable", "Kolekcija vai pakalpojums nav pieejams");
+  } finally { lock(false); }
+};

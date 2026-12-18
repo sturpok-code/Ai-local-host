@@ -1,6 +1,6 @@
 {
   "name": "mi-local-host",
-  "version": "0.1.0",
+  "version": "0.3.0",
   "dependencies": {
     "diff": "9.0.0",
     "fflate": "0.8.4"
