@@ -28,6 +28,7 @@ export const people = depts
   ])
   .concat([
     { name: "miNone", groups: [] },
+    { name: "miMonitor", groups: ["Monitor"] },
     { name: "miAI", groups: ["AI"] },
     { name: "miAdmin", groups: ["Admin"] },
     { name: "miMulti", groups: ["Finance", "IT"] },

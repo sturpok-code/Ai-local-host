@@ -17,7 +17,7 @@ function reset() {
   $("status").textContent = "";
   items = [];
   approved = false;
-  if(task()) $("signoff").hidden=task().ai;
+  if (task()) $("signoff").hidden = task().ai;
   $("notice").textContent = $("ticket").value = $("minutes").value = "";
   $("output").hidden = true;
   $("csv").hidden = true;

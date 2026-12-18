@@ -52,7 +52,7 @@ function workbook(bytes) {
     ? all(files.get("xl/sharedStrings.xml"), "si").map(content)
     : [];
   return all(sheet, "row").map((row, i) => {
-    check(row.getAttribute("hidden") !== "1");
+    check(!["1","true"].includes(row.getAttribute("hidden")));
     return all(row, "c").map((cell, j) => {
       check(cell.getAttribute("r") === String.fromCharCode(65 + j) + (i + 1));
       const type = cell.getAttribute("t") || "n";

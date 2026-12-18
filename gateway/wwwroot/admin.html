@@ -52,6 +52,26 @@
           </div>
           <input hidden type="file" id="file" accept=".json,application/json" />
         </div>
+        <details class="cloud" id="operations">
+          <summary id="opsTitle"></summary>
+          <p id="peers" role="status"></p>
+          <div class="filters">
+            <label
+              ><span id="releaseLabel"></span>
+              <input id="release" maxlength="40" placeholder="abcdef1"
+            /></label>
+            <label
+              ><span id="modelLabel"></span>
+              <select id="model"></select
+            ></label>
+            <label
+              ><span id="guardLabel"></span>
+              <select id="guard"></select
+            ></label>
+            <button disabled id="rollout"></button>
+          </div>
+          <p class="muted" id="opsHelp"></p>
+        </details>
         <div class="panel">
           <div class="filters">
             <input type="search" id="query" /><select id="type"></select

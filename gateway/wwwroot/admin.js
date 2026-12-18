@@ -91,6 +91,7 @@ function table() {
     t("Local", "Lokāli"),
     t("Cloud", "Mākonī"),
     t("Reviews", "Pārbaudes"),
+    t("Minutes saved · estimates", "Ietaupītās minūtes · aplēses"),
   ])
     header.append(el("th", title));
   $("head").replaceChildren(header);
@@ -111,14 +112,20 @@ function table() {
         cell.append(pill(s));
         row.append(cell);
       }
-      row.append(el("td", x.count));
+      row.append(
+        el("td", x.count),
+        el(
+          "td",
+          x.estimate ? x.estimate.minutes + " · " + x.estimate.reports : "—",
+        ),
+      );
       return row;
     }),
   );
   if (!list.length) {
     const row = el("tr", ""),
       cell = el("td", t("No matching workflows", "Nav atbilstošu uzdevumu"));
-    cell.colSpan = 5;
+    cell.colSpan = 6;
     row.append(cell);
     $("body").append(row);
   }
@@ -130,6 +137,21 @@ function render() {
   $("workspace").textContent = t("Review workspace", "Pārbaudes rīki");
   $("workspace").hidden = !!preview;
   if (!data) return;
+  $("opsTitle").textContent = t(
+    "Servers, updates and local models",
+    "Serveri, atjauninājumi un vietējie modeļi",
+  );
+  $("releaseLabel").textContent = t("Release SHA", "Versijas SHA");
+  $("modelLabel").textContent = t("Model", "Modelis");
+  $("guardLabel").textContent = t("Guard", "Filtrs");
+  $("rollout").textContent = t(
+    "Export rollout plan",
+    "Eksportēt ieviešanas plānu",
+  );
+  $("opsHelp").textContent = t(
+    "Use an approved release ID and two allowed tags, or leave both tags blank to switch AI off. A deployment operator must approve and run the plan.",
+    "Izvēlieties apstiprinātu versiju un divus atļautos modeļus vai atstājiet abus tukšus, lai izslēgtu MI. Operatoram jāapstiprina un jāizpilda plāns.",
+  );
   const tasks = data.tasks;
   $("departments").textContent = t("Departments", "Nodaļas");
   $("privacy").textContent = t(
@@ -358,6 +380,8 @@ async function load() {
     render();
     $("message").textContent = "";
     $("console").hidden = false;
+    $("operations").hidden = !!preview;
+    if (!preview) poll();
   } catch (e) {
     data = null;
     $("message").textContent =
@@ -374,5 +398,75 @@ async function load() {
     $("lang").disabled = false;
   }
 }
+let generation = 0;
+async function poll() {
+  if (!data || preview || document.hidden) return;
+  const current = ++generation;
+  try {
+    const response = await fetch("/api", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "fleet" }),
+      redirect: "error",
+      cache: "no-store",
+    });
+    if (!response.ok) throw Error();
+    const result = await response.json();
+    if (current !== generation || !data) return;
+    $("peers").textContent = [
+      t("Local", "Lokālais") + " · " + (result.release || "—"),
+      ...result.peers.map(
+        (p) =>
+          p.host +
+          " · " +
+          (p.ready ? p.version : t("Unavailable", "Nav pieejams")),
+      ),
+      date(Date.now()),
+    ].join("   /   ");
+    for (const id of ["model", "guard"]) {
+      const old = $(id).value;
+      $(id).replaceChildren(
+        ...["", ...result.models].map(
+          (x) => new Option(x || t("Off", "Izslēgts"), x),
+        ),
+      );
+      if (result.models.includes(old)) $(id).value = old;
+    }
+    $("rollout").disabled = false;
+  } catch {
+    if (current !== generation) return;
+    $("peers").textContent = t(
+      "Monitoring unavailable",
+      "Uzraudzība nav pieejama",
+    );
+    $("rollout").disabled = true;
+    for (const id of ["model", "guard"]) $(id).replaceChildren();
+  }
+}
+$("rollout").onclick = () => {
+  const release = $("release").value,
+    model = $("model").value,
+    guard = $("guard").value;
+  if (!/^[a-f0-9]{7,40}$/.test(release) || !!model !== !!guard) {
+    $("message").textContent = t(
+      "Check release and model pair.",
+      "Pārbaudiet versiju un modeļu pāri.",
+    );
+    return;
+  }
+  $("message").textContent = "";
+  const a = el("a", "");
+  a.href = URL.createObjectURL(
+    new Blob([JSON.stringify({ release, model, guard })], {
+      type: "application/json",
+    }),
+  );
+  a.download = "mi-rollout.json";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+};
+setInterval(() => {
+  if ($("operations").open) poll();
+}, 60000);
 $("refresh").onclick = load;
 load();

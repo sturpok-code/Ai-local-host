@@ -47,7 +47,16 @@ export function overview(config, mapped, counts, since, estimates) {
                 : !groups.has("AI")
                   ? "aiGroup"
                   : "ready";
-    return { id, role, en, lv, ai: !!labels, state, estimate: estimates?.[id], count: counts?.[id] ?? 0 };
+    return {
+      id,
+      role,
+      en,
+      lv,
+      ai: !!labels,
+      state,
+      estimate: estimates?.[id],
+      count: counts?.[id] ?? 0,
+    };
   });
   return {
     status: 200,

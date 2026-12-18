@@ -62,6 +62,15 @@ try {
   foreach ($person in $matrix.people) {
     $web.Credential = $accounts[$person.name]
     $admin = $person.groups -contains 'Admin'
+    $health = Invoke-WebRequest @web -Uri "$env:MI_ORIGIN/mi-health"
+    if ($person.name -eq 'miMonitor') {
+      if ($health.StatusCode -ne 200 -or ($health.Content | ConvertFrom-Json).version -ne 'abc1234') {throw 'Monitor denied'}
+    } elseif ($health.StatusCode -ne 403) {throw 'Health leak'}
+    if ($person.name -eq 'mi0entry') {
+      $zip=Invoke-WebRequest @web -Uri "$env:MI_ORIGIN/zip.js"
+      if ($zip.StatusCode -ne 200 -or $zip.RawContentLength -lt 10000) {throw 'Missing Office dependency'}
+      Write-Host 'PASS published Office module'
+    }
     $page = Invoke-WebRequest @web -Uri "$env:MI_ORIGIN/admin.html"
     if ($page.StatusCode -ne $(if ($admin) {200} else {403})) {throw "Admin page $($person.name) HTTP $($page.StatusCode)"}
     $fleet = Test-Request @{action='fleet';roles=@('Admin')} $(if ($admin) {200} else {403})
