@@ -5,6 +5,8 @@ import { clean, extract, validSourceFormat } from "./policy.mjs";
 import { reviewEvidence, redactContacts } from "./review.mjs";
 import { evidencePrompt } from "./prompts.mjs";
 
+import { candidates } from "./evidence.mjs";
+
 const fail = (status) => ({ status });
 export async function chat(model, system, content) {
   if (
@@ -93,16 +95,34 @@ export async function handle(
       );
       return answer?.safe === true && Object.keys(answer).length === 1;
     };
-    const classify = async (text) => {
+    const skipped = new Set();
+    let rejected = 0;
+    const classify = async (text, start) => {
       const lines = text.split("\n");
+      const allowedLabels = labels.split("|");
+      const payload = lines.map((text, i) => ({
+        line: i + 1,
+        text,
+        candidates: candidates(text, allowedLabels),
+      }));
+      for (const row of payload)
+        if (row.text.trim() && !row.candidates.length)
+          skipped.add(start + row.line);
+      if (!payload.some((x) => x.candidates.length)) return { items: [] };
       const result = await call(
         env.MI_MODEL,
         evidencePrompt(id),
-        JSON.stringify(lines.map((text, i) => ({ line: i + 1, text }))),
+        JSON.stringify(payload),
       );
       if (!result || Object.keys(result).length !== 1) throw Error();
+      const raw = extract(JSON.stringify(result.items), allowedLabels, lines);
+      const items = raw.filter((x) =>
+        payload[x.line - 1].candidates.includes(x.label),
+      );
+      rejected += raw.length - items.length;
       return {
-        items: extract(JSON.stringify(result.items), labels.split("|"), lines),
+        items,
+        capped: raw.length === 25,
         model: env.MI_MODEL,
       };
     };
@@ -113,7 +133,12 @@ export async function handle(
       guard,
       redactContacts(source),
     );
-    return result ? { status: 200, ...result } : fail(422);
+    if (!result) return fail(422);
+    Object.assign(result.coverage, {
+      skippedLines: skipped.size,
+      rejectedMatches: rejected,
+    });
+    return { status: 200, ...result };
   } catch {
     return fail(503);
   }

@@ -1,0 +1,230 @@
+[
+  {
+    "id": "extra-0-en",
+    "source": "Approval has been requested but is still pending.",
+    "language": "en",
+    "task": "infra.change",
+    "expected": []
+  },
+  {
+    "id": "extra-0-lv",
+    "source": "Apstiprinājums ir pieprasīts, bet vēl nav saņemts.",
+    "language": "lv",
+    "task": "infra.change",
+    "expected": []
+  },
+  {
+    "id": "extra-1-en",
+    "source": "The director approved the migration.",
+    "language": "en",
+    "task": "infra.change",
+    "expected": [
+      [
+        1,
+        "approval"
+      ]
+    ]
+  },
+  {
+    "id": "extra-1-lv",
+    "source": "Direktors apstiprināja pāreju.",
+    "language": "lv",
+    "task": "infra.change",
+    "expected": [
+      [
+        1,
+        "approval"
+      ]
+    ]
+  },
+  {
+    "id": "extra-2-en",
+    "source": "Risk register template",
+    "language": "en",
+    "task": "project.risks",
+    "expected": []
+  },
+  {
+    "id": "extra-2-lv",
+    "source": "Risku reģistra veidne",
+    "language": "lv",
+    "task": "project.risks",
+    "expected": []
+  },
+  {
+    "id": "extra-3-en",
+    "source": "Storms could interrupt distribution.",
+    "language": "en",
+    "task": "project.risks",
+    "expected": [
+      [
+        1,
+        "risk"
+      ]
+    ]
+  },
+  {
+    "id": "extra-3-lv",
+    "source": "Vētra varētu pārtraukt piegādi.",
+    "language": "lv",
+    "task": "project.risks",
+    "expected": [
+      [
+        1,
+        "risk"
+      ]
+    ]
+  },
+  {
+    "id": "extra-4-en",
+    "source": "Payment due date:",
+    "language": "en",
+    "task": "finance.invoice",
+    "expected": []
+  },
+  {
+    "id": "extra-4-lv",
+    "source": "Apmaksas termiņš:",
+    "language": "lv",
+    "task": "finance.invoice",
+    "expected": []
+  },
+  {
+    "id": "extra-5-en",
+    "source": "Please pay by 18 April.",
+    "language": "en",
+    "task": "finance.invoice",
+    "expected": [
+      [
+        1,
+        "due date"
+      ]
+    ]
+  },
+  {
+    "id": "extra-5-lv",
+    "source": "Lūdzu apmaksāt līdz 18. aprīlim.",
+    "language": "lv",
+    "task": "finance.invoice",
+    "expected": [
+      [
+        1,
+        "due date"
+      ]
+    ]
+  },
+  {
+    "id": "extra-6-en",
+    "source": "No decision has been made.",
+    "language": "en",
+    "task": "project.status",
+    "expected": []
+  },
+  {
+    "id": "extra-6-lv",
+    "source": "Lēmums nav pieņemts.",
+    "language": "lv",
+    "task": "project.status",
+    "expected": []
+  },
+  {
+    "id": "extra-7-en",
+    "source": "The committee decided to proceed.",
+    "language": "en",
+    "task": "project.status",
+    "expected": [
+      [
+        1,
+        "decision"
+      ]
+    ]
+  },
+  {
+    "id": "extra-7-lv",
+    "source": "Komisija nolēma turpināt darbu.",
+    "language": "lv",
+    "task": "project.status",
+    "expected": [
+      [
+        1,
+        "decision"
+      ]
+    ]
+  },
+  {
+    "id": "extra-8-en",
+    "source": "Network support handbook",
+    "language": "en",
+    "task": "it.tickets",
+    "expected": []
+  },
+  {
+    "id": "extra-8-lv",
+    "source": "Tīkla atbalsta rokasgrāmata",
+    "language": "lv",
+    "task": "it.tickets",
+    "expected": []
+  },
+  {
+    "id": "extra-9-en",
+    "source": "The keyboard stopped responding.",
+    "language": "en",
+    "task": "it.tickets",
+    "expected": [
+      [
+        1,
+        "hardware"
+      ]
+    ]
+  },
+  {
+    "id": "extra-9-lv",
+    "source": "Tastatūra vairs nereaģē.",
+    "language": "lv",
+    "task": "it.tickets",
+    "expected": [
+      [
+        1,
+        "hardware"
+      ]
+    ]
+  },
+  {
+    "id": "extra-10-en",
+    "source": "This section does not address liability.",
+    "language": "en",
+    "task": "legal.clauses",
+    "expected": []
+  },
+  {
+    "id": "extra-10-lv",
+    "source": "Šī sadaļa neaplūko atbildību.",
+    "language": "lv",
+    "task": "legal.clauses",
+    "expected": []
+  },
+  {
+    "id": "extra-11-en",
+    "source": "The tenant must return both keys.",
+    "language": "en",
+    "task": "legal.clauses",
+    "expected": [
+      [
+        1,
+        "obligation"
+      ]
+    ]
+  },
+  {
+    "id": "extra-11-lv",
+    "source": "Nomniekam jāatdod abas atslēgas.",
+    "language": "lv",
+    "task": "legal.clauses",
+    "expected": [
+      [
+        1,
+        "obligation"
+      ]
+    ]
+  }
+]

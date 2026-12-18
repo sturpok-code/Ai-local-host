@@ -1,0 +1,65 @@
+name: Windows local inference lab
+on:
+  push:
+    branches: [lab/evidence-checks]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  inference:
+    runs-on: windows-2025
+    timeout-minutes: 18
+    env:
+      OLLAMA_HOST: '127.0.0.1:11434'
+      OLLAMA_NO_CLOUD: '1'
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - run: npm ci --ignore-scripts
+      - name: Structured reviews and Windows capability checks
+        shell: pwsh
+        run: |
+          Get-CimInstance Win32_OperatingSystem | Select-Object Caption
+          Test-Path 'C:\Program Files\IIS Express\iisexpress.exe'
+          $id = [Security.Principal.WindowsIdentity]::GetCurrent()
+          $p = [Security.Principal.WindowsPrincipal]::new($id)
+          $groups = @($id.Groups | Where-Object { $_.IsAccountSid() -and $p.IsInRole($_) })
+          Write-Host "Account group count:" $groups.Count
+          npm run demo
+      - name: Verify the official Windows Ollama archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: pwsh
+        run: |
+          $release = gh api repos/ollama/ollama/releases/tags/v0.40.24 | ConvertFrom-Json
+          $asset = $release.assets | Where-Object name -eq 'ollama-windows-amd64.zip'
+          if ($asset.digest -notmatch '^sha256:[0-9a-f]{64}$') { throw 'Missing release hash' }
+          Write-Host $release.tag_name $asset.digest
+          $zip = Join-Path $env:RUNNER_TEMP ollama.zip
+          curl.exe -fsSL --retry 2 -o $zip $asset.browser_download_url
+          if ($LASTEXITCODE -ne 0 -or ('sha256:' + (Get-FileHash $zip).Hash) -ne $asset.digest) { throw 'Verification failed' }
+          $dir = Join-Path $env:RUNNER_TEMP runtime
+          New-Item -ItemType Directory -Path $dir | Out-Null
+          tar.exe -xf $zip -C $dir
+          if ($LASTEXITCODE -ne 0) { throw 'Archive extraction failed' }
+      - name: Run fictional English and Latvian cases on local CPU
+        shell: pwsh
+        run: |
+          $cli = Join-Path $env:RUNNER_TEMP 'runtime\ollama.exe'
+          $server = Start-Process $cli -ArgumentList serve -PassThru -NoNewWindow -RedirectStandardError "$env:RUNNER_TEMP\server.log"
+          try {
+            for ($n=0; $n -lt 30; $n++) {
+              try { Invoke-RestMethod http://127.0.0.1:11434/api/version; break } catch { Start-Sleep 1 }
+            }
+            $json = '{"model":"qwen2.5:1.5b","stream":false}'
+            Invoke-RestMethod http://127.0.0.1:11434/api/pull -Method Post -ContentType application/json -Body $json
+            (Invoke-RestMethod http://127.0.0.1:11434/api/tags).models | ForEach-Object { Write-Host $_.name $_.digest }
+            node lab/inference.mjs
+            if ($LASTEXITCODE -ne 0) { throw 'Some cases did not return results' }
+          } finally {
+            if (!$server.HasExited) { Stop-Process -Id $server.Id }
+          }

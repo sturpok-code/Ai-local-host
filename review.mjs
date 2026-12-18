@@ -57,10 +57,10 @@ export async function reviewEvidence(
   for (const { start, end, text } of chunks) {
     if (disconnected()) throw Error();
 
-    const result = await classify(text);
+    const result = await classify(text, start);
     if (!result) return null;
     if (result.model) models.add(result.model);
-    if (result.items.length === 25) capped = true;
+    if (result.capped || result.items.length === 25) capped = true;
     ranges.push([start + 1, end]);
     const seen = new Set();
     for (const item of result.items) {
