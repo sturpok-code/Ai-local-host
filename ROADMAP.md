@@ -4,6 +4,10 @@
 
 Unchecked items require evidence before a wider rollout. Record the tested version, environment, expected result, actual result and unresolved risks for each exercise.
 
+## Individual tools
+
+[Download and deploy a single tool](TOOLS.md). Choose by function in English or Latvian. The department controls access. Each archive registers one tool and includes its shared runtime source.
+
 ## 1. Verify Windows access and offline operation
 
 - [ ] Create four fictional profiles in each of the eight departments. Cover entry-level staff, an authorised reviewer, a manager and a monitor. Add separate administrator and unmapped accounts. Document expected rights from the configured groups before testing.

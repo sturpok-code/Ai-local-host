@@ -22,3 +22,10 @@ jobs:
       - run: node --check gateway/wwwroot/app.js
       - run: dotnet publish gateway/Gateway.csproj -c Release
       - run: npm audit
+      - name: Build and test isolated tool packages
+        run: node package-tools.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-tools
+          path: tool-packages/
+          if-no-files-found: error
