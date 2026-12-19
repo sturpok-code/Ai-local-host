@@ -21,3 +21,7 @@ obj/
 .vs/
 appsettings*.json
 results.json
+
+/tool-packages/
+/tool-packages.stage-*/
+/.tool-check-*/

@@ -11,6 +11,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "package:tools": "node package-tools.mjs",
     "test": "node --test *.test.mjs",
     "demo": "node demo.mjs",
     "evaluate": "node evaluate.mjs"

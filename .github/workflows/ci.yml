@@ -23,7 +23,7 @@ jobs:
       - run: dotnet publish gateway/Gateway.csproj -c Release
       - run: npm audit
       - name: Build and test isolated tool packages
-        run: node package-tools.mjs
+        run: npm run package:tools
       - uses: actions/upload-artifact@v4
         with:
           name: windows-tools

@@ -16,7 +16,17 @@ For example, use `calculate-vat-and-flag-duplicate-invoices-windows.zip` and `MI
 After `npm ci --ignore-scripts`, run from the repository root with an empty tool-packages output directory.
 
 ```sh
-node package-tools.mjs finance.vat
+npm run package:tools -- finance.vat
 ```
 
-Omit the ID for all tools. The packager extracts and tests each ZIP before writing it. Review the explicit file list when adding runtime modules. Never distribute local configuration or credentials. These packages require deployment and validation by an administrator. They are not signed installers.
+Use `npm run package:tools` for all tools. Move an earlier output directory aside before rebuilding. The builder refuses to mix versions. Each archive is extracted and checked separately. The output appears only after every selected tool passes. Review the explicit file list when adding runtime modules. Never distribute local configuration or credentials. These packages require deployment and validation by an administrator. They are not signed installers.
+
+## Maintenance
+
+| Change | File |
+| --- | --- |
+| Names, labels and examples | `catalog.mjs` and `infrastructure-catalog.mjs` |
+| Edition-specific files, setup and access checks | `package-tools.mjs` |
+| Archive creation, verification and cleanup | `packaging/build.mjs` |
+
+Both editions use the same build logic in separate checkouts. Keep changes to that module and its tests in sync. Each checkout builds independently.
