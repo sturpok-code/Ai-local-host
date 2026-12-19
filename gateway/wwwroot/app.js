@@ -65,7 +65,8 @@ function render() {
   $("task").replaceChildren(
     ...tasks
       .filter((x) => matches.includes(x) || x.id === old)
-      .map((x) => new Option((x.ai ? "AI · " : "") + t(x.en, x.lv), x.id)),
+      .sort((a,b)=>t(a.en,a.lv).localeCompare(t(b.en,b.lv), lv ? "lv" : "en"))
+      .map((x) => new Option(t(x.en, x.lv) + (x.ai ? t(" · AI"," · MI") : ""), x.id)),
   );
   if (old) $("task").value = old;
   selected = old;
@@ -83,6 +84,10 @@ function render() {
     ["clear", "Clear", "Notīrīt"],
   ])
     $(id).textContent = t(en, la);
+  const single = tasks.length === 1;
+  for (const id of ["task", "filter", "matches", "pick", "shortcuts", "pin", "units", "solo"])
+    $(id).hidden = single;
+  if (single) $("heading").textContent = t(tasks[0].en, tasks[0].lv);
   if (task()) workspace();
   $("hint").textContent = task()?.ai
     ? t(
@@ -106,10 +111,9 @@ async function send(request) {
     const data = await response.json();
     $("status").textContent = "";
     if (data.tasks) {
-      tasks = data.tasks;
       const requested = new URLSearchParams(location.search).get("task");
-      if (tasks.some((x) => x.id === requested))
-        $("task").add(new Option("", requested));
+      tasks = requested === null ? data.tasks : data.tasks.filter(x=>x.id===requested);
+      if (requested !== null && !tasks.length) throw 403;
       $("admin").hidden = !data.admin;
       $("review").hidden = !tasks.length;
       if (!tasks.length)
@@ -280,6 +284,8 @@ function workspace() {
     t("My teams · ", "Manas nodaļas · ") +
     [...new Set(tasks.map((z) => z.role))].join(" · ");
   shortcuts();
+  $("solo").href = "/?task=" + encodeURIComponent(x.id);
+  $("solo").textContent = t("Open just this tool", "Atvērt tikai šo rīku");
   $("teams").textContent = t(
     "Share workflow in Teams ↗",
     "Kopīgot uzdevumu Teams ↗",
